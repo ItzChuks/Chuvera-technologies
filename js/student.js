@@ -52,27 +52,6 @@ function animateCount(el, target, duration = 700) {
   requestAnimationFrame(tick);
 }
 
-/** A short, cheerful confetti burst for CBT results worth celebrating. */
-function launchConfetti() {
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced) return;
-  const layer = document.getElementById("confetti-layer");
-  if (!layer) return;
-  const colors = ["#3c7360", "#8fab9c", "#c9a227", "#5c8f79", "#ffffff"];
-  const pieceCount = 60;
-  for (let i = 0; i < pieceCount; i++) {
-    const piece = document.createElement("span");
-    piece.className = "confetti-piece";
-    piece.style.left = Math.random() * 100 + "vw";
-    piece.style.background = colors[i % colors.length];
-    piece.style.animationDuration = 2.2 + Math.random() * 1.4 + "s";
-    piece.style.animationDelay = Math.random() * 0.4 + "s";
-    piece.style.transform = `rotate(${Math.random() * 360}deg)`;
-    layer.appendChild(piece);
-    setTimeout(() => piece.remove(), 4200);
-  }
-}
-
 /* ---------- Tabs ---------- */
 function setActiveTab(tab) {
   document.querySelectorAll(".tab-section").forEach((el) => el.classList.add("hidden"));
@@ -85,7 +64,6 @@ function setActiveTab(tab) {
     subjects: ["My Subjects", "What you're offsetting this session"],
     "report-card": ["Report Card", "Scores by term and session"],
     analytics: ["My Progress", "How you're trending across the session"],
-    cbt: ["Tests", "Take a published test for your class"],
     library: ["Library", "School materials and the free digital library"],
     messages: ["Messages", "Notices from school, your class and your teachers"],
   };
@@ -94,7 +72,6 @@ function setActiveTab(tab) {
 
   if (tab === "report-card") loadScores();
   if (tab === "analytics") loadMyProgress();
-  if (tab === "cbt") { showCbtListView(); loadCbtList(); }
   if (tab === "messages") loadMessages();
   if (tab === "library" && !LIBRARY_LOADED) {
     LIBRARY_LOADED = true;
@@ -109,15 +86,26 @@ document.querySelectorAll("#sidebar-nav .nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => navigateToTab(btn.dataset.tab));
 });
 
-document.getElementById("logout-btn").addEventListener("click", () => logout("index.html"));
-document.getElementById("logout-btn-mobile").addEventListener("click", () => logout("index.html"));
+document.getElementById("logout-btn").addEventListener("click", () => confirmLogout("index.html"));
+document.getElementById("logout-btn-mobile").addEventListener("click", () => confirmLogout("index.html"));
+
+document.getElementById("download-id-btn").addEventListener("click", () => {
+  if (!PROFILE) return;
+  downloadStudentIdCardFor(PROFILE);
+});
 
 function renderProfile(profile) {
   document.getElementById("p-name").textContent = profile.full_name;
   document.getElementById("p-meta").textContent = `${profile.class_name || ""}${profile.arm ? " · Arm " + profile.arm : ""}${profile.department ? " · " + profile.department : ""}`;
   document.getElementById("p-id").textContent = profile.school_id;
-  document.getElementById("p-initials").textContent = initials(profile.full_name);
   document.getElementById("p-guardian").textContent = profile.guardian_name || "—";
+
+  const photoWrap = document.getElementById("p-photo-wrap");
+  const photoUrl = profile.photo ? pb.files.getURL(profile, profile.photo) : "";
+  photoWrap.innerHTML = photoUrl
+    ? `<img src="${photoUrl}" alt="${escapeHtml(profile.full_name || "")}" class="w-full h-full object-cover cursor-zoom-in" data-photo-view="${escapeHtml(photoUrl)}" data-photo-name="${escapeHtml(profile.full_name || "")}" />`
+    : `<div class="w-full h-full grid place-items-center font-display font-bold text-white text-lg" style="background:${avatarColor(profile.$id || profile.full_name || "?")}">${escapeHtml(initials(profile.full_name || "?"))}</div>`;
+
   animateCount(document.getElementById("p-subject-count"), (profile.subjects || []).length);
 
   const subjects = profile.subjects || [];
@@ -249,7 +237,7 @@ async function loadMyProgress() {
   contentEl.classList.remove("hidden");
 
   const subjects = [...new Set(data.map((r) => r.subject))].sort();
-  const palette = ["#3c7360", "#c9a227", "#d97a3c", "#5c8f79", "#8fab9c", "#b3392c"];
+  const palette = ["#b56b1c", "#c9a227", "#d97a3c", "#d99a44", "#8a4a0f", "#b3392c"];
   const datasets = subjects.map((subject, i) => ({
     label: subject,
     data: TERM_ORDER.map((term) => {
@@ -305,10 +293,62 @@ document.getElementById("report-pdf-btn")?.addEventListener("click", () => {
 });
 
 const MESSAGE_TRUNCATE_LENGTH = 140;
+const MESSAGE_SCOPE_LABELS = { school: "School-wide", class: "Class", student: "For you" };
 
 function truncateMessage(content) {
   if (content.length <= MESSAGE_TRUNCATE_LENGTH) return content;
   return content.slice(0, MESSAGE_TRUNCATE_LENGTH).trimEnd() + "…";
+}
+
+/* ---------- Unread tracking (client-side — messages carries no
+   per-student "read" field, so "read" state lives in this browser's
+   localStorage, keyed to the signed-in student, the same way
+   offline.js caches other data locally). Capped so it can't grow
+   forever on an account that's been active for years. */
+const MESSAGE_READ_CAP = 500;
+
+function readMessageIdsKey() {
+  return `chuvera_read_msgs_${PROFILE.$id}`;
+}
+
+function getReadMessageIds() {
+  try {
+    const raw = localStorage.getItem(readMessageIdsKey());
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function markMessageRead(id) {
+  const ids = getReadMessageIds();
+  if (ids.has(id)) return;
+  ids.add(id);
+  let arr = Array.from(ids);
+  if (arr.length > MESSAGE_READ_CAP) arr = arr.slice(arr.length - MESSAGE_READ_CAP);
+  localStorage.setItem(readMessageIdsKey(), JSON.stringify(arr));
+  updateUnreadUI(MESSAGES_CACHE);
+}
+
+/** Recomputes the unread count from MESSAGES_CACHE and reflects it in
+ * the sidebar badge, the Overview stat, and the Messages tab summary
+ * line — call this any time the cache or the read-set changes. */
+function updateUnreadUI(all) {
+  const readIds = getReadMessageIds();
+  const unreadCount = all.filter((m) => !readIds.has(m.id)).length;
+
+  animateCount(document.getElementById("p-message-count"), unreadCount);
+
+  const badge = document.getElementById("messages-unread-badge");
+  if (unreadCount > 0) {
+    badge.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+    badge.classList.remove("hidden");
+  } else {
+    badge.classList.add("hidden");
+  }
+
+  const summary = document.getElementById("messages-unread-summary");
+  if (summary) summary.textContent = unreadCount > 0 ? `${unreadCount} unread` : "You're all caught up";
 }
 
 async function loadMessages() {
@@ -328,43 +368,75 @@ async function loadMessages() {
     ].sort((a, b) => new Date(b.$createdAt) - new Date(a.$createdAt));
 
     MESSAGES_CACHE = all;
-    animateCount(document.getElementById("p-message-count"), all.length);
-
-    list.innerHTML = all.map((m, i) => {
-      const isLong = m.content.length > MESSAGE_TRUNCATE_LENGTH;
-      return `
-        <div class="border border-ink/10 rounded-xl p-4 stagger-item${isLong ? " lift cursor-pointer" : ""}" style="--i:${i}" data-msg-index="${i}" data-expanded="false">
-          <div class="flex items-center justify-between mb-1">
-            <span class="pill ${m.scope === "student" ? "pill-green" : "pill-gray"}">${m.scope === "school" ? "School-wide" : m.scope === "class" ? "Class" : "For you"}</span>
-            <span class="text-xs text-ink/40">${new Date(m.$createdAt).toLocaleDateString()}</span>
-          </div>
-          <p class="text-sm text-ink/80 message-text">${truncateMessage(m.content)}</p>
-          ${isLong ? `<button type="button" class="message-toggle text-xs font-semibold text-forest-700 mt-2">Read more</button>` : ""}
-        </div>
-      `;
-    }).join("") || `<p class="text-sm text-ink/40">No messages yet.</p>`;
+    renderMessagesList(all);
+    updateUnreadUI(all);
   } catch (err) {
     console.error(err);
     list.innerHTML = `<p class="text-sm text-red-600">Couldn't load messages.</p>`;
   }
 }
 
+/** Renders MESSAGES_CACHE into #messages-list. Split out from
+ * loadMessages() so opening the detail modal (which only changes
+ * local read-state) can refresh the list's unread styling instantly
+ * without an extra round-trip to the server. */
+function renderMessagesList(all) {
+  const list = document.getElementById("messages-list");
+  const readIds = getReadMessageIds();
+
+  list.innerHTML = all.map((m, i) => {
+    const unread = !readIds.has(m.id);
+    const sender = m.from_name || (m.scope === "school" ? "School administration" : m.scope === "class" ? "Class teacher" : "Your teacher");
+    return `
+      <div class="msg-card${unread ? " unread" : ""} border border-ink/10 rounded-xl p-4 stagger-item" style="--i:${i}" data-msg-index="${i}">
+        <div class="flex items-center justify-between mb-1 gap-2">
+          <span class="pill ${m.scope === "student" ? "pill-green" : "pill-gray"}">${MESSAGE_SCOPE_LABELS[m.scope] || m.scope}</span>
+          <span class="text-xs text-ink/40 shrink-0">${new Date(m.$createdAt).toLocaleDateString()}</span>
+        </div>
+        <p class="msg-sender text-sm font-semibold text-ink/70 mb-0.5 flex items-center gap-1.5">
+          ${unread ? `<span class="msg-dot" aria-hidden="true"></span>` : ""}${escapeHtml(sender)}
+        </p>
+        <p class="text-sm text-ink/70">${escapeHtml(truncateMessage(m.content))}</p>
+      </div>
+    `;
+  }).join("") || `<p class="text-sm text-ink/40">No messages yet.</p>`;
+}
+
 document.getElementById("messages-list").addEventListener("click", (e) => {
   const card = e.target.closest("[data-msg-index]");
   if (!card) return;
-
-  const toggleBtn = card.querySelector(".message-toggle");
-  if (!toggleBtn) return; // short messages aren't truncated, nothing to expand
-
   const msg = MESSAGES_CACHE[Number(card.dataset.msgIndex)];
   if (!msg) return;
+  openMessageModal(msg);
+});
 
-  const textEl = card.querySelector(".message-text");
-  const expanded = card.dataset.expanded === "true";
+/** Opens the message in a larger modal view and marks it read. */
+function openMessageModal(msg) {
+  const sender = msg.from_name || (msg.scope === "school" ? "School administration" : msg.scope === "class" ? "Class teacher" : "Your teacher");
+  document.getElementById("message-modal-scope").textContent = MESSAGE_SCOPE_LABELS[msg.scope] || msg.scope;
+  document.getElementById("message-modal-scope").className = `pill mb-2 inline-flex ${msg.scope === "student" ? "pill-green" : "pill-gray"}`;
+  document.getElementById("message-modal-sender").textContent = sender;
+  document.getElementById("message-modal-date").textContent = new Date(msg.$createdAt).toLocaleString();
+  document.getElementById("message-modal-content").textContent = msg.content;
 
-  textEl.textContent = expanded ? truncateMessage(msg.content) : msg.content;
-  toggleBtn.textContent = expanded ? "Read more" : "Show less";
-  card.dataset.expanded = expanded ? "false" : "true";
+  const modal = document.getElementById("message-modal");
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+
+  markMessageRead(msg.id);
+  // Re-render (from the in-memory cache, no network call) so the
+  // dot/highlight for this message clears immediately.
+  renderMessagesList(MESSAGES_CACHE);
+}
+
+function closeMessageModal() {
+  const modal = document.getElementById("message-modal");
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+}
+document.getElementById("message-modal-close").addEventListener("click", closeMessageModal);
+document.getElementById("message-modal").addEventListener("click", (e) => {
+  if (e.target.id === "message-modal") closeMessageModal();
 });
 
 /* ---------- Library ---------- */
@@ -814,223 +886,6 @@ document.getElementById("lib-search-input").addEventListener("input", debounce((
   if (LIBRARY_SCOPE !== "digital") renderSchoolMaterials(document.getElementById("lib-search-input").value.trim());
 }, 300));
 
-/* ---------- CBT tests ---------- */
-let CBT_ATTEMPTS_CACHE = [];
-let CBT_CURRENT_TEST = null;
-let cbtTimerInterval = null;
-let cbtSecondsLeft = 0;
-
-function showCbtListView() {
-  clearInterval(cbtTimerInterval);
-  document.getElementById("cbt-list-view").classList.remove("hidden");
-  document.getElementById("cbt-take-view").classList.add("hidden");
-  document.getElementById("cbt-result-view").classList.add("hidden");
-}
-
-async function loadCbtList() {
-  const availableEl = document.getElementById("cbt-available-list");
-  const completedEl = document.getElementById("cbt-completed-list");
-  const cacheKey = "cbt_list";
-  availableEl.innerHTML = `<div class="skeleton h-10 rounded-lg"></div>`;
-  completedEl.innerHTML = "";
-
-  let tests, attempts, cachedAt = null;
-  try {
-    const [testsRes, attemptsRes] = await Promise.all([
-      databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, [
-        Query.equal("class_name", PROFILE.class_name || ""),
-        Query.equal("published", true),
-        Query.limit(100),
-      ]),
-      databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtAttempts, [
-        Query.equal("student_auth_id", PROFILE.$id),
-        Query.limit(200),
-      ]),
-    ]);
-    // A test with no arm set targets the whole class (visible to
-    // everyone in it); a test with an arm set only reaches students
-    // in that specific arm. Filtered here rather than in the query
-    // since it's an OR condition (no arm OR matches mine).
-    tests = testsRes.documents.filter((t) => !t.arm || t.arm === PROFILE.arm);
-    attempts = attemptsRes.documents;
-    cacheSet(cacheKey, { tests, attempts });
-  } catch (err) {
-    console.error(err);
-    if (isNetworkError(err)) {
-      const cached = cacheGet(cacheKey);
-      if (cached) {
-        showOfflineBanner(true);
-        tests = cached.data.tests;
-        attempts = cached.data.attempts;
-        cachedAt = cached.cachedAt;
-      }
-    }
-    if (!tests) {
-      availableEl.innerHTML = `<p class="text-sm text-red-600">Couldn't load tests.</p>`;
-      return;
-    }
-  }
-
-  CBT_ATTEMPTS_CACHE = attempts;
-  const attemptedTestIds = new Set(CBT_ATTEMPTS_CACHE.map((a) => a.test_id));
-  const mySubjects = PROFILE.subjects || [];
-
-  const eligibleTests = tests.filter((t) => mySubjects.includes(t.subject));
-  const availableTests = eligibleTests.filter((t) => !attemptedTestIds.has(t.$id));
-
-  // Starting a test needs to reach the server both to fetch the
-  // questions fresh and to save the graded attempt afterward — so
-  // while offline (or showing a stale cached list), the button is
-  // disabled rather than letting someone start a test they can't submit.
-  const offline = cachedAt !== null || !navigator.onLine;
-  const cacheNote = cachedAt ? `<p class="text-xs text-amber-700 mb-1">Showing tests saved ${cacheAgeLabel(cachedAt)} — reconnect to start one.</p>` : "";
-
-  availableEl.innerHTML = cacheNote + (availableTests.map((t, i) => {
-    const qCount = (() => { try { return JSON.parse(t.questions).length; } catch { return 0; } })();
-    return `
-      <div class="border border-ink/10 rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap stagger-item" style="--i:${i}">
-        <div>
-          <p class="font-display font-semibold">${escapeHtml(t.title)}</p>
-          <p class="text-xs text-ink/50 mt-1">${escapeHtml(t.subject)} · ${escapeHtml(t.term)} · ${qCount} question${qCount === 1 ? "" : "s"} · ${t.duration_minutes} min</p>
-        </div>
-        <button type="button" ${offline ? "disabled" : ""} class="bg-forest-800 text-white text-sm font-medium px-4 py-2 rounded-lg lift disabled:opacity-40 disabled:cursor-not-allowed" onclick="startCbtTest('${t.$id}')">Start</button>
-      </div>
-    `;
-  }).join("") || `<p class="text-sm text-ink/40">No tests available right now.</p>`);
-
-  const completedRows = CBT_ATTEMPTS_CACHE
-    .map((a) => ({ attempt: a, test: eligibleTests.find((t) => t.$id === a.test_id) }))
-    .filter((r) => r.test);
-
-  completedEl.innerHTML = completedRows.map(({ attempt, test }, i) => `
-    <div class="border border-ink/10 rounded-xl p-4 flex items-center justify-between gap-3 flex-wrap stagger-item" style="--i:${i}">
-      <div>
-        <p class="font-display font-semibold">${escapeHtml(test.title)}</p>
-        <p class="text-xs text-ink/50 mt-1">${escapeHtml(test.subject)} · ${escapeHtml(test.term)} · submitted ${new Date(attempt.$createdAt).toLocaleDateString()}</p>
-      </div>
-      <span class="pill pill-green">${attempt.score}/${attempt.total_questions}</span>
-    </div>
-  `).join("") || `<p class="text-sm text-ink/40">You haven't completed any tests yet.</p>`;
-}
-
-async function startCbtTest(testId) {
-  let test;
-  try {
-    test = await databases.getDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, testId);
-  } catch (err) {
-    console.error(err);
-    toast("Couldn't load this test.", "error");
-    return;
-  }
-
-  let questions;
-  try {
-    questions = JSON.parse(test.questions);
-  } catch {
-    toast("This test's questions couldn't be read.", "error");
-    return;
-  }
-
-  CBT_CURRENT_TEST = { ...test, parsedQuestions: questions };
-
-  document.getElementById("cbt-list-view").classList.add("hidden");
-  document.getElementById("cbt-result-view").classList.add("hidden");
-  document.getElementById("cbt-take-view").classList.remove("hidden");
-  document.getElementById("cbt-take-title").textContent = test.title;
-
-  document.getElementById("cbt-take-questions").innerHTML = questions.map((q, qi) => `
-    <div class="cbt-take-question">
-      <p class="font-medium mb-2">${qi + 1}. ${escapeHtml(q.q)}</p>
-      <div class="space-y-1.5">
-        ${q.options.map((opt, oi) => `
-          <label class="flex items-center gap-2 text-sm px-3 py-2 rounded-lg border border-ink/10 hover:border-forest-600/40 cursor-pointer">
-            <input type="radio" name="cbt-answer-${qi}" value="${oi}" />
-            ${escapeHtml(opt)}
-          </label>
-        `).join("")}
-      </div>
-    </div>
-  `).join("");
-
-  cbtSecondsLeft = (test.duration_minutes || 20) * 60;
-  updateCbtTimerDisplay();
-  clearInterval(cbtTimerInterval);
-  cbtTimerInterval = setInterval(() => {
-    cbtSecondsLeft--;
-    updateCbtTimerDisplay();
-    if (cbtSecondsLeft <= 0) {
-      clearInterval(cbtTimerInterval);
-      toast("Time's up — submitting your answers.", "info");
-      submitCbtTest();
-    }
-  }, 1000);
-}
-
-function updateCbtTimerDisplay() {
-  const m = Math.max(0, Math.floor(cbtSecondsLeft / 60));
-  const s = Math.max(0, cbtSecondsLeft % 60);
-  document.getElementById("cbt-timer").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
-
-async function submitCbtTest() {
-  if (!CBT_CURRENT_TEST) return;
-  clearInterval(cbtTimerInterval);
-
-  const btn = document.getElementById("cbt-submit-btn");
-  btn.disabled = true;
-  btn.textContent = "Submitting...";
-
-  const questions = CBT_CURRENT_TEST.parsedQuestions;
-  const answers = questions.map((_, qi) => {
-    const checked = document.querySelector(`input[name="cbt-answer-${qi}"]:checked`);
-    return checked ? Number(checked.value) : null;
-  });
-  const score = answers.reduce((sum, a, i) => sum + (a === questions[i].correct ? 1 : 0), 0);
-
-  try {
-    await databases.createDocument(
-      POCKETBASE_CONFIG.databaseId,
-      POCKETBASE_CONFIG.collections.cbtAttempts,
-      ID.unique(),
-      {
-        test_id: CBT_CURRENT_TEST.$id,
-        student_auth_id: PROFILE.$id,
-        student_name: PROFILE.full_name,
-        class_name: PROFILE.class_name || "",
-        subject: CBT_CURRENT_TEST.subject,
-        term: CBT_CURRENT_TEST.term,
-        answers: JSON.stringify(answers),
-        score,
-        total_questions: questions.length,
-      },
-      [Permission.read(Role.user(PROFILE.$id))]
-    );
-
-    const pct = Math.round((score / questions.length) * 100);
-    document.getElementById("cbt-take-view").classList.add("hidden");
-    document.getElementById("cbt-result-view").classList.remove("hidden");
-    document.getElementById("cbt-result-score").textContent = `${score}/${questions.length}`;
-    document.getElementById("cbt-result-pct").textContent = `${pct}%`;
-    if (pct >= 70) launchConfetti();
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Couldn't submit the test. You can try again.", "error");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Submit test";
-  }
-}
-
-document.getElementById("cbt-submit-btn").addEventListener("click", () => {
-  if (confirm("Submit your answers? You can't retake this test afterward.")) submitCbtTest();
-});
-
-document.getElementById("cbt-result-back").addEventListener("click", () => {
-  CBT_CURRENT_TEST = null;
-  showCbtListView();
-  loadCbtList();
-});
-
 /** Gentle 3D tilt on the ID badge as the pointer moves over it — a
  * small tactile touch that makes the "physical card" feel handled. */
 function enableBadgeTilt() {
@@ -1076,5 +931,27 @@ function enableBadgeTilt() {
     const activeMessagesTab = !document.getElementById("tab-messages").classList.contains("hidden");
     if (activeMessagesTab) loadMessages(); // class-scoped messages depend on class_name
     toast("Your class/subject info was just updated.", "info");
+  });
+
+  // Live notifier: a new school/class/personal message shows up as an
+  // unread badge (and a toast, if it's actually addressed to this
+  // student) without needing a manual refresh.
+  subscribeToCollection(POCKETBASE_CONFIG.collections.messages, (event) => {
+    if (!event.action || !event.action.startsWith("create")) return;
+    const m = normalizeRecord(event.record);
+    const relevant =
+      m.scope === "school" ||
+      (m.scope === "class" && m.target === (PROFILE.class_name || "")) ||
+      (m.scope === "student" && m.target === PROFILE.school_id);
+    if (!relevant) return;
+
+    const activeMessagesTab = !document.getElementById("tab-messages").classList.contains("hidden");
+    if (activeMessagesTab) {
+      loadMessages();
+    } else {
+      MESSAGES_CACHE = [m, ...MESSAGES_CACHE];
+      updateUnreadUI(MESSAGES_CACHE);
+    }
+    toast("New message from " + (m.from_name || "your school") + ".", "info");
   });
 })();

@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CBT — Student — Chuvera Technologies</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/logo.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png" />
+<link rel="icon" href="assets/logo/favicon.ico" />
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { forest: { 900:'#2b1704', 800:'#4a2708', 700:'#8a4a0f', 600:'#b56b1c', 500:'#d99a44' }, mint: { 50:'#fbf7f0', 100:'#f2e6d0' }, ink: '#181c1a' },
+      fontFamily: { display: ['Sora','sans-serif'], body: ['Inter','sans-serif'], idmono: ['IBM Plex Mono','monospace'] }
+    } }
+  }
+</script>
+<style>
+/* ============================================================
+   Custom styles layered on top of Tailwind (CDN build).
+   Palette: forest green + white. Signature element: the
+   physical "ID badge" card used on login + admin screens —
+   a nod to the printed ID/access-code slip every student
+   actually carries.
+   ============================================================ */
+
+:root {
+  --forest-900: #2b1704;
+  --forest-700: #8a4a0f;
+  --forest-600: #b56b1c;
+  --forest-500: #d99a44;
+  --mint-50: #fbf7f0;
+  --mint-100: #f2e6d0;
+  --ink: #181c1a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  color: var(--ink);
+  background-color: var(--mint-50);
+}
+
+.font-display {
+  font-family: 'Sora', sans-serif;
+}
+
+.font-mono-id {
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.06em;
+}
+
+/* Visible keyboard focus everywhere, always */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--forest-600);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---------- Signature: the ID badge ---------- */
+.id-badge {
+  position: relative;
+  background: linear-gradient(160deg, var(--forest-900) 0%, var(--forest-700) 55%, var(--forest-600) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  color: white;
+  padding: 1.5rem;
+  box-shadow: 0 20px 40px -18px rgba(11, 61, 46, 0.55), 0 0 0 1px rgba(11, 61, 46, 0.06);
+  overflow: hidden;
+}
+
+.id-badge::before {
+  /* punch hole */
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 42px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.id-badge::after {
+  /* faint watermark texture */
+  content: "";
+  position: absolute;
+  right: -30px;
+  bottom: -30px;
+  width: 140px;
+  height: 140px;
+  border-radius: 999px;
+  border: 18px solid rgba(255, 255, 255, 0.06);
+}
+
+.id-code {
+  font-family: 'IBM Plex Mono', monospace;
+  letter-spacing: 0.12em;
+  font-size: 1.35rem;
+}
+
+/* Card stack: a faint second card behind the real one, so the
+   badge reads as a physical object sitting in a small stack
+   rather than a flat rectangle floating in empty space. */
+.id-stack {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+}
+.id-badge-back {
+  position: absolute;
+  inset: 14px -10px -14px 10px;
+  background: linear-gradient(160deg, var(--forest-700) 0%, var(--forest-500) 100%);
+  border-radius: 18px;
+  opacity: 0.35;
+  transform: rotate(-4deg);
+}
+.id-stack .id-badge {
+  position: relative;
+}
+
+/* Barcode strip along the bottom edge of the ID card */
+.id-barcode {
+  height: 26px;
+  border-radius: 4px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.55) 0px,
+    rgba(255, 255, 255, 0.55) 2px,
+    transparent 2px,
+    transparent 5px,
+    rgba(255, 255, 255, 0.55) 5px,
+    rgba(255, 255, 255, 0.55) 6px,
+    transparent 6px,
+    transparent 10px
+  );
+  opacity: 0.8;
+}
+
+/* Card lift on hover for clickable summary cards */
+.lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 30px -18px rgba(11, 61, 46, 0.35);
+}
+
+/* Clickable avatars/photos: a visible zoom cue on hover/focus so it's
+   obvious the (bigger, bolder) photo opens a full-size view. */
+.avatar-clickable {
+  cursor: zoom-in;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.avatar-clickable:hover,
+.avatar-clickable:focus-visible {
+  transform: scale(1.06);
+  box-shadow: 0 6px 18px rgba(15, 30, 25, 0.35) !important;
+}
+
+/* Reduced motion respect */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .lift, .lift:hover { transition: none; transform: none; }
+}
+
+/* Simple skeleton loading shimmer used while Appwrite data loads */
+.skeleton {
+  background: linear-gradient(90deg, var(--mint-100) 25%, #dedcd2 37%, var(--mint-100) 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.4s ease infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* Status pill */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.pill-green { background: var(--mint-100); color: var(--forest-700); }
+.pill-gray { background: #f1f2f4; color: #52525b; }
+.pill-red { background: #fdecec; color: #b42318; }
+
+/* Tab toggle (auth.html student/staff switch) — plain CSS so the
+   active state never depends on Tailwind regenerating a class string
+   at runtime. */
+.tab-btn {
+  cursor: pointer;
+  color: rgba(18, 33, 26, 0.5);
+  background: transparent;
+  border: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.tab-btn.active {
+  background: white;
+  color: var(--forest-700);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* Dashboard sidebar + mobile nav — same plain-CSS approach */
+.nav-btn {
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.nav-btn:hover { color: white; }
+.nav-btn.active { background: rgba(255, 255, 255, 0.1); color: white; }
+
+.mnav-btn {
+  cursor: pointer;
+  border: none;
+  background: var(--mint-100);
+  color: rgba(18, 33, 26, 0.6);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.mnav-btn.active { background: var(--forest-700); color: white; }
+
+/* Scrollbar (webkit) — subtle green */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--mint-50); }
+::-webkit-scrollbar-thumb { background: #bfe2cd; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--forest-500); }
+
+
+/* ============================================================
+   Chuvera Technologies — motion & depth upgrade layer
+   (Framer-inspired: spring easing, glass surfaces, a sliding
+   nav indicator, and page-like section transitions)
+   ============================================================ */
+
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Ambient gradient mesh — used behind hero/auth screens */
+.mesh-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mesh-bg::before,
+.mesh-bg::after {
+  content: "";
+  position: absolute;
+  width: 44vw;
+  height: 44vw;
+  min-width: 320px;
+  min-height: 320px;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.28;
+  animation: mesh-drift 24s var(--ease-spring) infinite alternate;
+}
+.mesh-bg::before {
+  background: radial-gradient(circle, var(--forest-500), transparent 70%);
+  top: -14%;
+  left: -12%;
+}
+.mesh-bg::after {
+  background: radial-gradient(circle, var(--forest-700), transparent 70%);
+  bottom: -18%;
+  right: -10%;
+  animation-delay: -10s;
+}
+@keyframes mesh-drift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(4%, 6%) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesh-bg::before, .mesh-bg::after { animation: none; }
+}
+
+/* Glass surfaces */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.glass-dark {
+  background: rgba(11, 61, 46, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* Springy micro-interaction for buttons/links, layered on top of
+   the existing .lift class (kept for backwards compatibility) */
+.lift, .btn-spring {
+  transition: transform 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-spring), background 0.2s ease, border-color 0.2s ease;
+}
+.lift:hover, .btn-spring:hover { transform: translateY(-2px) scale(1.012); }
+.lift:active, .btn-spring:active { transform: translateY(0) scale(0.98); }
+
+/* Sliding nav indicator — the signature "framer" touch: an active
+   pill that glides between nav items instead of jumping */
+.nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0;
+  transition: transform 0.45s var(--ease-spring), width 0.35s var(--ease-spring), height 0.35s var(--ease-spring), opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+.mnav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--forest-700);
+  opacity: 0;
+  transition: transform 0.45s var(--ease-spring), width 0.35s var(--ease-spring), opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+}
+#sidebar-nav, #mobile-nav { position: relative; }
+.nav-btn, .mnav-btn { position: relative; z-index: 1; }
+
+/* Section "page" transition — re-triggers automatically whenever a
+   .tab-section goes from display:none to visible, so switching
+   sidebar sections feels like moving to a new page */
+.tab-section { animation: page-in 0.4s var(--ease-spring); }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-section { animation: none; }
+}
+
+/* Subtle depth-on-hover for content cards, applied via the existing
+   "bg-white rounded-2xl border" card pattern used everywhere */
+.bg-white.rounded-2xl.border {
+  transition: box-shadow 0.3s var(--ease-spring), transform 0.3s var(--ease-spring);
+}
+.bg-white.rounded-2xl.border:hover {
+  box-shadow: 0 4px 10px rgba(11, 61, 46, 0.05), 0 22px 44px -20px rgba(11, 61, 46, 0.22);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg-white.rounded-2xl.border { transition: none; }
+}
+
+/* ============================================================
+   Student experience upgrade — vertical numbered subjects,
+   count-up stats, staggered lists, badge shine, celebration
+   confetti for CBT results.
+   ============================================================ */
+
+/* ---------- Vertical numbered "My Subjects" timeline ---------- */
+.subject-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.subject-timeline::before {
+  content: "";
+  position: absolute;
+  top: 1.75rem;
+  bottom: 1.75rem;
+  left: 2.125rem;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--mint-100), rgba(60, 115, 96, 0.3), var(--mint-100));
+  z-index: 0;
+}
+.subject-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(24, 28, 26, 0.08);
+  background: var(--mint-50);
+  opacity: 0;
+  transform: translateX(-16px);
+  animation: subject-in 0.5s var(--ease-spring) forwards;
+  animation-delay: calc(var(--i, 0) * 0.08s);
+  transition: background 0.25s ease, transform 0.25s var(--ease-spring), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+.subject-row:hover {
+  background: white;
+  border-color: rgba(60, 115, 96, 0.35);
+  transform: translateX(4px);
+  box-shadow: 0 10px 24px -16px rgba(11, 61, 46, 0.35);
+}
+.subject-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--forest-600);
+  background: var(--mint-100);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.25s var(--ease-spring);
+}
+.subject-row:hover .subject-num {
+  background: var(--forest-700);
+  color: white;
+  transform: scale(1.08);
+}
+.subject-name {
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  color: var(--ink);
+  flex: 1;
+}
+.subject-arrow {
+  color: rgba(24, 28, 26, 0.3);
+  transition: transform 0.25s var(--ease-spring), color 0.25s ease;
+}
+.subject-row:hover .subject-arrow {
+  transform: translateX(4px);
+  color: var(--forest-600);
+}
+@keyframes subject-in {
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .subject-row { animation: none; opacity: 1; transform: none; }
+}
+
+/* ---------- Generic staggered list entrance (messages, tests, library) ---------- */
+.stagger-item {
+  opacity: 0;
+  transform: translateY(10px);
+  animation: stagger-in 0.45s var(--ease-spring) forwards;
+  animation-delay: calc(var(--i, 0) * 0.06s);
+}
+@keyframes stagger-in {
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stagger-item { animation: none; opacity: 1; transform: none; }
+}
+
+/* ---------- Count-up pop (numbers "land" when they finish counting) ---------- */
+@keyframes count-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+.count-pop { animation: count-pop 0.35s var(--ease-spring); }
+@media (prefers-reduced-motion: reduce) {
+  .count-pop { animation: none; }
+}
+
+/* ---------- Library: book cards, cover art, and search feedback ---------- */
+.book-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.3s var(--ease-spring), box-shadow 0.3s var(--ease-spring), border-color 0.2s ease;
+}
+.book-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 34px -20px rgba(11, 61, 46, 0.4);
+  border-color: var(--forest-600);
+}
+.book-cover {
+  transition: transform 0.4s var(--ease-spring);
+}
+.book-card:hover .book-cover {
+  transform: scale(1.06) rotate(-1deg);
+}
+.book-cover-wrap {
+  overflow: hidden;
+  border-radius: 0.5rem;
+  position: relative;
+}
+.book-cover-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.5) 50%, transparent 60%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+.book-card:hover .book-cover-wrap::after {
+  transform: translateX(120%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-card, .book-card:hover, .book-cover, .book-card:hover .book-cover { transition: none; transform: none; }
+  .book-cover-wrap::after { display: none; }
+}
+
+/* Book cards fade+rise in, staggered — reuses the --i stagger pattern */
+.book-card.stagger-item { animation-duration: 0.5s; }
+
+.pill-blue { background: #e8eefc; color: #2451c9; }
+.pill-purple { background: #f1e9fb; color: #6d3fc0; }
+.pill-amber { background: #fdf2e0; color: #9a6a12; }
+.pill-teal { background: #e2f5f1; color: #157a6b; }
+
+/* Search bar: glow ring on focus + a little "searching" pulse on the button */
+#lib-search-input {
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+#lib-search-input:focus {
+  box-shadow: 0 0 0 4px rgba(60, 115, 96, 0.15);
+}
+.lib-searching {
+  animation: lib-pulse 1s ease-in-out infinite;
+}
+@keyframes lib-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-searching { animation: none; }
+}
+
+/* Skeleton book-card placeholders (used while a search is in flight) */
+.book-skeleton {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid rgba(24,28,26,0.08);
+  border-radius: 0.75rem;
+}
+.book-skeleton .sk-cover { width: 3.5rem; height: 5rem; border-radius: 0.375rem; flex-shrink: 0; }
+.book-skeleton .sk-line { height: 0.6rem; border-radius: 0.25rem; margin-top: 0.5rem; }
+
+/* Empty state */
+.lib-empty {
+  animation: lib-empty-in 0.5s var(--ease-spring);
+}
+@keyframes lib-empty-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.lib-empty-icon {
+  animation: lib-float 3s ease-in-out infinite;
+  display: inline-block;
+}
+@keyframes lib-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lib-empty, .lib-empty-icon { animation: none; }
+}
+
+/* ---------- In-site book reader modal ---------- */
+.reader-backdrop {
+  animation: reader-backdrop-in 0.2s ease forwards;
+}
+@keyframes reader-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.reader-panel {
+  animation: reader-panel-in 0.35s var(--ease-spring) forwards;
+}
+@keyframes reader-panel-in {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.reader-close-btn {
+  background: var(--mint-100);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s var(--ease-spring);
+}
+.reader-close-btn:hover {
+  background: var(--forest-700);
+  transform: rotate(90deg);
+}
+.reader-loading-spin {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  border: 3px solid var(--mint-100);
+  border-top-color: var(--forest-600);
+  animation: reader-spin 0.8s linear infinite;
+}
+@keyframes reader-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader-backdrop, .reader-panel, .reader-close-btn:hover, .reader-loading-spin { animation: none; transition: none; transform: none; }
+}
+
+/* ---------- ID badge shine sweep ---------- */
+.id-badge-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.16) 45%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0.16) 55%, transparent 70%);
+  background-size: 250% 250%;
+  background-position: 120% 0%;
+  animation: shine-sweep 5s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+@keyframes shine-sweep {
+  0%, 60%, 100% { background-position: 120% 0%; }
+  75% { background-position: -20% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .id-badge-shine { animation: none; }
+}
+
+/* ---------- Confetti burst (CBT result celebration) ---------- */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+.confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0.9;
+  animation: confetti-fall linear forwards;
+}
+@keyframes confetti-fall {
+  to { transform: translateY(105vh) rotate(540deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-piece { display: none; }
+}
+
+/* ---------- Result badge pulse ---------- */
+.result-ring {
+  animation: result-pulse 0.6s var(--ease-spring) 1;
+}
+@keyframes result-pulse {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.05); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-ring { animation: none; }
+}
+
+</style>
+</head>
+<body class="font-body bg-mint-50 text-ink">
+
+<div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+
+<div class="min-h-screen flex flex-col">
+  <header class="flex items-center justify-between gap-3 px-5 sm:px-8 py-4 bg-forest-900 text-white sticky top-0 z-20">
+    <div class="flex items-center gap-3 min-w-0">
+      <img src="assets/logo/logo.svg" alt="Chuvera Technologies" class="w-9 h-9 rounded-lg object-cover shrink-0" />
+      <div class="min-w-0">
+        <p class="font-display font-bold truncate">Tests</p>
+        <p class="text-xs text-white/50 truncate">Take a published test for your class</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-4 shrink-0">
+      <a href="student.html" class="text-sm text-white/70 hover:text-white font-medium">← Dashboard</a>
+      <button id="logout-btn" class="text-sm text-white/60 hover:text-white">Sign out →</button>
+    </div>
+  </header>
+
+  <main class="flex-1 p-5 sm:p-8 max-w-5xl w-full mx-auto">
+      <div id="cbt-page-content">
+        <!-- List of available / completed tests -->
+        <div id="cbt-list-view">
+          <div class="bg-white rounded-2xl border border-ink/10 p-6 mb-6">
+            <h2 class="font-display font-bold mb-1">Available tests</h2>
+            <p class="text-sm text-ink/50 mb-5">Published tests for your class and subjects</p>
+            <div id="cbt-available-list" class="space-y-3"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-ink/10 p-6">
+            <h2 class="font-display font-bold mb-4">Completed</h2>
+            <div id="cbt-completed-list" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Taking a test -->
+        <div id="cbt-take-view" class="hidden bg-white rounded-2xl border border-ink/10 p-6">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <h2 class="font-display font-bold" id="cbt-take-title">Test</h2>
+            <span class="pill pill-red font-idmono" id="cbt-timer">--:--</span>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 mb-1 text-xs text-ink/50">
+            <span id="cbt-progress-label">Question 1 of 1</span>
+            <span id="cbt-answered-label">0 answered</span>
+          </div>
+          <div class="h-1.5 bg-mint-100 rounded-full overflow-hidden mb-4">
+            <div id="cbt-progress-bar" class="h-full bg-forest-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <!-- Jump-to-question dots -->
+          <div id="cbt-question-dots" class="flex flex-wrap gap-1.5 mb-5"></div>
+
+          <div id="cbt-take-questions"></div>
+
+          <div class="flex items-center justify-between gap-3 mt-6 pt-5 border-t border-ink/10">
+            <button type="button" id="cbt-prev-btn" class="px-5 py-2.5 rounded-xl border border-ink/10 text-sm font-medium text-ink/70 hover:border-forest-600/40 hover:text-forest-700 disabled:opacity-30 disabled:cursor-not-allowed transition">← Previous</button>
+            <button type="button" id="cbt-next-btn" class="px-5 py-2.5 rounded-xl bg-forest-800 text-white text-sm font-display font-semibold lift">Next →</button>
+            <button type="button" id="cbt-submit-btn" class="hidden px-5 py-2.5 rounded-xl bg-forest-800 text-white text-sm font-display font-semibold lift">Submit test</button>
+          </div>
+        </div>
+
+        <!-- Result -->
+        <div id="cbt-result-view" class="hidden bg-white rounded-2xl border border-ink/10 p-8 text-center">
+          <p class="text-sm text-ink/50 mb-2">You scored</p>
+          <p class="font-display font-bold text-4xl mb-1 result-ring" id="cbt-result-score">0/0</p>
+          <p class="text-sm text-ink/50 mb-6" id="cbt-result-pct">0%</p>
+          <button type="button" id="cbt-result-back" class="bg-forest-800 text-white font-display font-semibold px-6 py-3 rounded-xl lift">Back to tests</button>
+        </div>
+      </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.2/dist/pocketbase.umd.js"></script>
+<script src="js/pocketbase-config.js"></script>
+<script src="js/offline.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/question-editor.js"></script>
+<script src="js/cbt-student.js"></script>
+</body>
+</html>

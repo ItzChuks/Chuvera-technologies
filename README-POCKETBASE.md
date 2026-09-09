@@ -106,6 +106,30 @@ before — if a call in that file throws `... is not a function`
 after an upgrade, [pocketbase.io/docs/js-routing](https://pocketbase.io/docs/js-routing/)
 is the first place to check for a renamed method.
 
+## Career Guide chatbot (`js/career-chat.js`)
+
+A floating chat button on `student.html` lets students ask
+education/career questions (subject choices, study tips, career
+paths, WAEC/JAMB in general terms). It's answered by Claude via the
+`/api/custom/career-chat` route in `pb_hooks/main.pb.js`, which is
+also where the topic restriction (education/career only) is
+enforced — the browser never talks to the AI provider directly, so
+the API key stays server-side.
+
+To turn it on, set an `ANTHROPIC_API_KEY` environment variable for
+the process running the `pocketbase` binary before starting it, e.g.:
+
+```bash
+export ANTHROPIC_API_KEY="sk-ant-..."
+./pocketbase serve
+```
+
+(or add it to whatever process manager / systemd unit / Docker
+`environment:` block you already use to run PocketBase). Get a key
+from [console.anthropic.com](https://console.anthropic.com). Until
+the variable is set, the chat button still opens but replies with a
+"not set up yet" message instead of erroring silently.
+
 ## Files in this conversion
 
 ```
@@ -121,7 +145,8 @@ js/student.js            — unchanged except the compatibility shim underneath
 js/staff.js              — save-scores now writes directly (no function call needed)
 js/admin.js              — Library upload/delete now uses a PocketBase file field
 js/pdf-utils.js, js/offline.js  — unchanged (no backend calls)
-pb_hooks/main.pb.js      — the create-account / delete-account custom routes
+js/career-chat.js        — floating Career Guide chatbot UI, calls the career-chat pb_hooks route
+pb_hooks/main.pb.js      — the create-account / delete-account custom routes, plus career-chat
 scripts/setup-pocketbase.js  — one-time schema + rules + admin-login setup
 ```
 

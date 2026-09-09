@@ -85,6 +85,9 @@ const collections = [
       { name: "guardian_phone", type: "text" },
       { name: "guardian_email", type: "text" },
       { name: "photo", type: "file", maxSelect: 1, maxSize: 5242880, mimeTypes: ["image/jpeg", "image/png", "image/webp"], thumbs: ["100x100"] },
+      { name: "qr_secret", type: "text" }, // encoded into the QR on the back of the ID card — see pb_hooks/main.pb.js
+      { name: "last_device_id", type: "text" },
+      { name: "last_login_at", type: "date" },
     ],
     indexes: ["CREATE UNIQUE INDEX idx_students_school_id ON students (school_id)"],
   },
@@ -104,6 +107,9 @@ const collections = [
       { name: "classes", type: "json" },
       { name: "subjects", type: "json" },
       { name: "photo", type: "file", maxSelect: 1, maxSize: 5242880, mimeTypes: ["image/jpeg", "image/png", "image/webp"], thumbs: ["100x100"] },
+      { name: "qr_secret", type: "text" },
+      { name: "last_device_id", type: "text" },
+      { name: "last_login_at", type: "date" },
     ],
     indexes: ["CREATE UNIQUE INDEX idx_staff_school_id ON staff (school_id)"],
   },
@@ -247,6 +253,27 @@ const collections = [
       "CREATE UNIQUE INDEX idx_cbt_attempts_unique ON cbt_attempts (test_id, student_auth_id)",
       "CREATE INDEX idx_cbt_attempts_class ON cbt_attempts (class_name)",
     ],
+  },
+  {
+    name: "device_alerts",
+    type: "base",
+    // Written only by pb_hooks/main.pb.js's /api/custom/verify-qr
+    // (via a direct app.save(), which bypasses API rules) — nobody
+    // creates these through the client API, hence createRule: null.
+    listRule: ADMIN,
+    viewRule: ADMIN,
+    createRule: null,
+    updateRule: null,
+    deleteRule: ADMIN,
+    fields: [
+      { name: "role", type: "text", required: true },
+      { name: "record_id", type: "text", required: true },
+      { name: "full_name", type: "text" },
+      { name: "school_id", type: "text" },
+      { name: "previous_device_id", type: "text" },
+      { name: "new_device_id", type: "text" },
+    ],
+    indexes: ["CREATE INDEX idx_device_alerts_record ON device_alerts (record_id)"],
   },
 ];
 

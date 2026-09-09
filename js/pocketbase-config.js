@@ -37,6 +37,7 @@ const POCKETBASE_CONFIG = {
     materials: "materials",
     cbtTests: "cbt_tests",
     cbtAttempts: "cbt_attempts",
+    deviceAlerts: "device_alerts",
   },
 
   // The school this site is built for. Used to build the ID prefix

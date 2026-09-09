@@ -31,8 +31,8 @@ function setActiveTab(tab) {
     scores: ["Scores", "Review scores entered by staff"],
     analytics: ["Analytics", "Class performance and student trends at a glance"],
     library: ["Library", "Upload materials for the student Digital Library"],
-    cbt: ["CBT", "Build tests, publish them, and review results across the school"],
     messages: ["Messages", "Reach students by class or individually"],
+    security: ["Security", "Device alerts from QR sign-ins"],
   };
   document.getElementById("page-title").textContent = titles[tab][0];
   document.getElementById("page-subtitle").textContent = titles[tab][1];
@@ -40,7 +40,7 @@ function setActiveTab(tab) {
   if (tab === "scores") loadScores();
   if (tab === "analytics") { loadAnalytics(); populateAnalyticsStudents(); }
   if (tab === "library") loadMaterials();
-  if (tab === "cbt") loadCbtTests();
+  if (tab === "security") loadDeviceAlerts();
 
   requestAnimationFrame(refreshNavIndicators);
 }
@@ -49,8 +49,8 @@ document.querySelectorAll("#sidebar-nav .nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => navigateToTab(btn.dataset.tab));
 });
 
-document.getElementById("logout-btn").addEventListener("click", () => logout("admin-auth.html"));
-document.getElementById("logout-btn-mobile").addEventListener("click", () => logout("admin-auth.html"));
+document.getElementById("logout-btn").addEventListener("click", () => confirmLogout("admin-auth.html"));
+document.getElementById("logout-btn-mobile").addEventListener("click", () => confirmLogout("admin-auth.html"));
 
 /* ---------- PDF downloads ---------- */
 document.getElementById("classes-pdf-btn")?.addEventListener("click", () => downloadClassesPdf(CLASSES_CACHE));
@@ -182,7 +182,7 @@ function viewField(label, value) {
   `;
 }
 
-function viewHeaderHtml(record, { subtitle, metaLine }) {
+function viewHeaderHtml(record, { subtitle, metaLine, idCardOnclick }) {
   const joined = record.$createdAt
     ? new Date(record.$createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
     : "—";
@@ -190,15 +190,16 @@ function viewHeaderHtml(record, { subtitle, metaLine }) {
     <div class="relative rounded-2xl p-6 text-white overflow-hidden mb-6" style="background: linear-gradient(160deg, var(--forest-900) 0%, var(--forest-700) 55%, var(--forest-600) 100%);">
       <span class="pill pill-green absolute top-5 right-5" style="background:rgba(255,255,255,0.14); color:#fff;">● Active</span>
       <div class="flex items-center gap-4">
-        ${avatarHtml(record, { size: 64, rounded: "rounded-2xl" })}
+        ${avatarHtml(record, { size: 88, rounded: "rounded-2xl" })}
         <div>
           <h3 class="font-display font-bold text-xl leading-tight">${escapeHtml(record.full_name)}</h3>
           <p class="text-white/60 text-sm font-idmono mt-0.5">${escapeHtml(subtitle)}</p>
         </div>
       </div>
-      <div class="flex flex-wrap gap-x-5 gap-y-1.5 mt-4 text-sm text-white/70">
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-4 text-sm text-white/70">
         ${metaLine}
         <span>📅 Joined ${joined}</span>
+        <button type="button" onclick="${idCardOnclick}" class="ml-auto inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors">🪪 Download ID card</button>
       </div>
     </div>
   `;
@@ -222,6 +223,7 @@ function studentViewHtml(s) {
   const header = viewHeaderHtml(s, {
     subtitle: s.school_id,
     metaLine: `<span>🏫 ${escapeHtml(s.class_name || "—")}${s.arm ? " " + escapeHtml(s.arm) : ""}</span>`,
+    idCardOnclick: `downloadStudentIdCardFor(STUDENTS_CACHE.find(x => x.$id === '${s.$id}'))`,
   });
   const personalInfo = viewCardHtml("Personal Info", "🧑", `
     ${viewField("Full name", escapeHtml(s.full_name))}
@@ -249,6 +251,7 @@ function staffViewHtml(st) {
   const header = viewHeaderHtml(st, {
     subtitle: st.school_id,
     metaLine: `<span>💼 ${escapeHtml(st.position || "Staff")}</span>`,
+    idCardOnclick: `downloadStaffIdCardFor(STAFF_CACHE.find(x => x.$id === '${st.$id}'))`,
   });
   const personalInfo = viewCardHtml("Personal Info", "🧑", `
     ${viewField("Full name", escapeHtml(st.full_name))}
@@ -353,7 +356,6 @@ async function loadClasses() {
   updateArmDeptOptions();
   updateSubjectOptions();
   renderStaffAssignmentOptions();
-  populateCbtDropdowns();
 }
 
 /** Builds the checkbox-pill list for a set of classes/arms, marking
@@ -438,6 +440,77 @@ document.getElementById("class-form").addEventListener("submit", async (e) => {
   } catch (err) {
     console.error(err);
     toast("Couldn't add class. See console for details.", "error");
+  }
+});
+
+document.getElementById("classes-csv-template")?.addEventListener("click", () => {
+  downloadCsvTemplate("classes-template.csv", ["name", "arms", "departments", "subjects"], [
+    ["JSS1", "A;B", "", "Mathematics;English;Basic Science"],
+    ["SS2", "A;B;C", "Science;Art;Commercial", "Mathematics;English;Biology;Chemistry"],
+  ]);
+});
+
+document.getElementById("classes-csv-upload")?.addEventListener("click", async () => {
+  const fileInput = document.getElementById("classes-csv-file");
+  const file = fileInput.files?.[0];
+  if (!file) { toast("Choose a CSV file first.", "error"); return; }
+
+  const btn = document.getElementById("classes-csv-upload");
+  const statusEl = document.getElementById("classes-csv-status");
+  const resultsEl = document.getElementById("classes-csv-results");
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+  statusEl.classList.remove("hidden");
+  statusEl.className = "text-xs mt-2";
+  statusEl.textContent = "Reading CSV...";
+  resultsEl.innerHTML = "";
+
+  try {
+    const text = await readFileAsText(file);
+    const rows = parseCsvFile(text);
+    if (rows.length === 0) {
+      statusEl.className = "text-xs mt-2 text-red-600";
+      statusEl.textContent = "No rows found in that file.";
+      return;
+    }
+
+    const results = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const rowNumber = i + 2;
+      const name = (row.name || "").trim();
+      statusEl.textContent = `Adding ${i + 1} of ${rows.length}...`;
+      if (!name) {
+        results.push({ rowNumber, name: "", status: "error", error: "Missing class name." });
+        continue;
+      }
+      try {
+        await databases.createDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.classes, ID.unique(), {
+          name,
+          arms: splitSemicolonList(row.arms),
+          departments: splitSemicolonList(row.departments),
+          subjects: splitSemicolonList(row.subjects),
+        });
+        results.push({ rowNumber, name, status: "ok" });
+      } catch (err) {
+        console.error(err);
+        results.push({ rowNumber, name, status: "error", error: err.message || "Couldn't add class." });
+      }
+    }
+
+    resultsEl.innerHTML = renderBulkResultsHtml(results);
+    statusEl.classList.add("hidden");
+    fileInput.value = "";
+    await loadClasses();
+    await loadStats();
+    toast("Bulk class upload finished.");
+  } catch (err) {
+    console.error(err);
+    statusEl.className = "text-xs mt-2 text-red-600";
+    statusEl.textContent = "Couldn't read that file.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Upload CSV";
   }
 });
 
@@ -530,7 +603,13 @@ async function syncClassSubjects(id) {
 async function deleteClass(id) {
   const cls = CLASSES_CACHE.find((c) => c.$id === id);
   if (!cls) return;
-  if (!confirm(`Delete class "${cls.name}"? Students in this class will have their class cleared, and staff assignments to it removed. This cannot be undone.`)) return;
+  const ok = await confirmModal({
+    title: `Delete "${cls.name}"?`,
+    message: "Students in this class will have their class cleared, and staff assignments to it removed. This cannot be undone.",
+    confirmLabel: "Delete class",
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     const dbId = POCKETBASE_CONFIG.databaseId;
@@ -679,7 +758,7 @@ async function loadStudents(searchTerm = "") {
     <tr class="border-b border-ink/5">
       <td class="py-2.5 pr-3">
         <button type="button" class="flex items-center gap-2.5 text-left hover:text-forest-700" onclick="viewStudent('${r.$id}')">
-          ${avatarHtml(r, { size: 32 })}
+          ${avatarHtml(r, { size: 40 })}
           <span>${escapeHtml(r.full_name)}</span>
         </button>
       </td>
@@ -690,6 +769,7 @@ async function loadStudents(searchTerm = "") {
         <div class="flex gap-3">
           <button type="button" class="inline-flex items-center gap-1 bg-forest-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg lift" onclick="viewStudent('${r.$id}')">View</button>
           <button type="button" class="text-forest-700 hover:underline" onclick="editStudent('${r.$id}')">Edit</button>
+          <button type="button" class="text-forest-700 hover:underline" onclick="downloadStudentIdCardFor(STUDENTS_CACHE.find(x => x.$id === '${r.$id}'))">ID card</button>
           <button type="button" class="text-forest-700 hover:underline" onclick="downloadStudentReport('${r.$id}')">Report</button>
           <button type="button" class="text-red-600 hover:underline" onclick="deleteStudent('${r.$id}')">Delete</button>
         </div>
@@ -699,6 +779,49 @@ async function loadStudents(searchTerm = "") {
 }
 
 document.getElementById("student-search").addEventListener("input", (e) => loadStudents(e.target.value));
+
+/** Populates and opens the post-create "here's their ID" modal —
+ * shared by the student and staff creation flows. `photoFile` (if
+ * chosen) is read locally via FileReader so the badge shows the
+ * real photo immediately, without waiting on the upload/URL. Stores
+ * a printable card descriptor on ID_MODAL_CARD so the "Download ID
+ * card" button can hand it straight to printIdCard(). */
+let ID_MODAL_CARD = null;
+function showIdCreationModal({ name, meta, idValue, cardLabel, idLabel, photoFile, qrPayload }) {
+  document.getElementById("modal-name").textContent = name;
+  document.getElementById("modal-meta").textContent = meta;
+  document.getElementById("modal-id").textContent = idValue;
+
+  const photoWrap = document.getElementById("modal-photo-wrap");
+  const fallbackBadge = `<div class="w-full h-full grid place-items-center font-display font-bold text-white text-lg" style="background:${avatarColor(name)}">${escapeHtml(initials(name))}</div>`;
+  const buildCard = (photoUrl) => ({
+    org: (typeof POCKETBASE_CONFIG !== "undefined" && POCKETBASE_CONFIG.schoolName) || "School",
+    cardLabel, name, subtitle: meta, idLabel, idValue,
+    photoUrl: photoUrl || "",
+    initialsText: initials(name),
+    avatarBg: avatarColor(name),
+    qrPayload: qrPayload || "",
+  });
+
+  if (photoFile) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      photoWrap.innerHTML = `<img src="${reader.result}" class="w-full h-full object-cover" alt="${escapeHtml(name)}" />`;
+      ID_MODAL_CARD = buildCard(reader.result);
+    };
+    reader.readAsDataURL(photoFile);
+    ID_MODAL_CARD = buildCard(""); // ready immediately; upgraded to the real photo once the reader resolves
+  } else {
+    photoWrap.innerHTML = fallbackBadge;
+    ID_MODAL_CARD = buildCard("");
+  }
+
+  document.getElementById("id-modal").classList.remove("hidden");
+  document.getElementById("id-modal").classList.add("flex");
+}
+document.getElementById("modal-download-id").addEventListener("click", () => {
+  if (ID_MODAL_CARD) printIdCard(ID_MODAL_CARD);
+});
 
 document.getElementById("student-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -716,7 +839,7 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
     const guardianPhone = document.getElementById("s-guardian-phone").value.trim();
     const guardianEmail = document.getElementById("s-guardian-email").value.trim();
 
-    const { schoolId, userId } = await createAccount("student", {
+    const { schoolId, userId, qrSecret } = await createAccount("student", {
       fullName,
       classId,
       className: cls?.name || "",
@@ -738,12 +861,15 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
       }
     }
 
-    document.getElementById("modal-name").textContent = fullName;
-    document.getElementById("modal-meta").textContent = `${cls?.name || ""}${arm ? " · Arm " + arm : ""}`;
-    document.getElementById("modal-id").textContent = schoolId;
-    document.getElementById("modal-initials").textContent = initials(fullName);
-    document.getElementById("id-modal").classList.remove("hidden");
-    document.getElementById("id-modal").classList.add("flex");
+    showIdCreationModal({
+      name: fullName,
+      meta: `${cls?.name || ""}${arm ? " · Arm " + arm : ""}`,
+      idValue: schoolId,
+      cardLabel: "Student ID Card",
+      idLabel: "Student ID",
+      photoFile,
+      qrPayload: qrSecret ? JSON.stringify({ id: userId, secret: qrSecret }) : "",
+    });
 
     e.target.reset();
     document.getElementById("s-photo-preview").textContent = "No photo";
@@ -768,6 +894,72 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
 document.getElementById("modal-close").addEventListener("click", () => {
   document.getElementById("id-modal").classList.add("hidden");
   document.getElementById("id-modal").classList.remove("flex");
+});
+
+document.getElementById("students-csv-template")?.addEventListener("click", () => {
+  downloadCsvTemplate("students-template.csv", ["full_name", "class", "arm", "department", "guardian_name", "guardian_phone", "guardian_email"], [
+    ["Amaka Obi", "JSS1", "A", "", "Mrs. Chidinma Obi", "08012345678", "chidinma.obi@example.com"],
+    ["Tunde Bakare", "SS2", "B", "Science", "Mr. Femi Bakare", "08087654321", ""],
+  ]);
+});
+
+document.getElementById("students-csv-upload")?.addEventListener("click", async () => {
+  const fileInput = document.getElementById("students-csv-file");
+  const file = fileInput.files?.[0];
+  if (!file) { toast("Choose a CSV file first.", "error"); return; }
+
+  const btn = document.getElementById("students-csv-upload");
+  const statusEl = document.getElementById("students-csv-status");
+  const resultsEl = document.getElementById("students-csv-results");
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+  statusEl.classList.remove("hidden");
+  statusEl.className = "text-xs mt-2";
+  statusEl.textContent = "Reading CSV...";
+  resultsEl.innerHTML = "";
+
+  try {
+    const text = await readFileAsText(file);
+    const rows = parseCsvFile(text);
+    if (rows.length === 0) {
+      statusEl.className = "text-xs mt-2 text-red-600";
+      statusEl.textContent = "No rows found in that file.";
+      return;
+    }
+
+    const results = await bulkCreateAccounts("student", rows, (row) => {
+      const fullName = (row.full_name || "").trim();
+      if (!fullName) throw new Error("Missing full_name.");
+      const className = (row.class || "").trim();
+      const cls = CLASSES_CACHE.find((c) => c.name.toLowerCase() === className.toLowerCase());
+      if (!cls) throw new Error(`Class "${className}" not found.`);
+      return {
+        fullName,
+        classId: cls.$id,
+        className: cls.name,
+        arm: (row.arm || "").trim(),
+        department: (row.department || "").trim(),
+        subjects: cls.subjects || [],
+        guardianName: (row.guardian_name || "").trim(),
+        guardianPhone: (row.guardian_phone || "").trim(),
+        guardianEmail: (row.guardian_email || "").trim(),
+      };
+    }, (done, total) => { statusEl.textContent = `Adding ${done} of ${total}...`; });
+
+    resultsEl.innerHTML = renderBulkResultsHtml(results);
+    statusEl.classList.add("hidden");
+    fileInput.value = "";
+    await loadStudents();
+    await loadStats();
+    toast("Bulk student upload finished.");
+  } catch (err) {
+    console.error(err);
+    statusEl.className = "text-xs mt-2 text-red-600";
+    statusEl.textContent = "Couldn't read that file.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Upload CSV";
+  }
 });
 
 /** Shared photo field for the Edit Student / Edit Staff modals: shows
@@ -881,7 +1073,13 @@ async function saveStudentEdit(id) {
 async function deleteStudent(id) {
   const s = STUDENTS_CACHE.find((x) => x.$id === id);
   if (!s) return;
-  if (!confirm(`Delete ${s.full_name} (${s.school_id})? This removes their login and all their data. This cannot be undone.`)) return;
+  const ok = await confirmModal({
+    title: `Delete ${s.full_name}?`,
+    message: `This removes their login (${s.school_id}) and all their data. This cannot be undone.`,
+    confirmLabel: "Delete student",
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     await deleteAccount("student", id);
@@ -920,7 +1118,7 @@ async function loadStaff(searchTerm = "") {
     <tr class="border-b border-ink/5">
       <td class="py-2.5 pr-3">
         <button type="button" class="flex items-center gap-2.5 text-left hover:text-forest-700" onclick="viewStaff('${r.$id}')">
-          ${avatarHtml(r, { size: 32 })}
+          ${avatarHtml(r, { size: 40 })}
           <span>${escapeHtml(r.full_name)}</span>
         </button>
       </td>
@@ -931,6 +1129,7 @@ async function loadStaff(searchTerm = "") {
         <div class="flex gap-3">
           <button type="button" class="inline-flex items-center gap-1 bg-forest-800 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg lift" onclick="viewStaff('${r.$id}')">View</button>
           <button type="button" class="text-forest-700 hover:underline" onclick="editStaff('${r.$id}')">Edit</button>
+          <button type="button" class="text-forest-700 hover:underline" onclick="downloadStaffIdCardFor(STAFF_CACHE.find(x => x.$id === '${r.$id}'))">ID card</button>
           <button type="button" class="text-red-600 hover:underline" onclick="deleteStaff('${r.$id}')">Delete</button>
         </div>
       </td>
@@ -952,7 +1151,7 @@ document.getElementById("staff-form").addEventListener("submit", async (e) => {
     const classes = [...document.querySelectorAll(".st-class-check:checked")].map((cb) => cb.value);
     const subjects = [...document.querySelectorAll(".st-subject-check:checked")].map((cb) => cb.value);
 
-    const { schoolId, userId } = await createAccount("staff", { fullName, position, classes, subjects });
+    const { schoolId, userId, qrSecret } = await createAccount("staff", { fullName, position, classes, subjects });
 
     const photoFile = document.getElementById("st-photo").files?.[0];
     if (photoFile) {
@@ -964,12 +1163,15 @@ document.getElementById("staff-form").addEventListener("submit", async (e) => {
       }
     }
 
-    document.getElementById("modal-name").textContent = fullName;
-    document.getElementById("modal-meta").textContent = position || "Staff";
-    document.getElementById("modal-id").textContent = schoolId;
-    document.getElementById("modal-initials").textContent = initials(fullName);
-    document.getElementById("id-modal").classList.remove("hidden");
-    document.getElementById("id-modal").classList.add("flex");
+    showIdCreationModal({
+      name: fullName,
+      meta: position || "Staff",
+      idValue: schoolId,
+      cardLabel: "Staff ID Card",
+      idLabel: "Staff ID",
+      photoFile,
+      qrPayload: qrSecret ? JSON.stringify({ id: userId, secret: qrSecret }) : "",
+    });
 
     e.target.reset();
     document.getElementById("st-photo-preview").textContent = "No photo";
@@ -991,6 +1193,86 @@ document.getElementById("staff-form").addEventListener("submit", async (e) => {
   } finally {
     btn.disabled = false;
     btn.textContent = "Add staff & generate ID";
+  }
+});
+
+/** Every value a staff CSV row's "classes" column is allowed to use:
+ * the bare class name for classes with no arms, or "ClassName (Arm)"
+ * for classes that have them — same set the Add Staff pill-checkboxes
+ * offer, just as plain strings for validation. */
+function validStaffClassAssignments() {
+  const set = new Set();
+  CLASSES_CACHE.forEach((c) => {
+    (c.arms && c.arms.length ? c.arms.map((a) => formatClassAssignment(c.name, a)) : [c.name]).forEach((v) => set.add(v.toLowerCase()));
+  });
+  return set;
+}
+
+function validStaffSubjects() {
+  const set = new Set();
+  CLASSES_CACHE.forEach((c) => (c.subjects || []).forEach((s) => set.add(s.toLowerCase())));
+  return set;
+}
+
+document.getElementById("staff-csv-template")?.addEventListener("click", () => {
+  downloadCsvTemplate("staff-template.csv", ["full_name", "position", "classes", "subjects"], [
+    ["Ngozi Eze", "Class Teacher", "JSS1 (A)", "Mathematics;English"],
+    ["Sam Okafor", "Subject Teacher", "SS2;SS3", "Biology"],
+  ]);
+});
+
+document.getElementById("staff-csv-upload")?.addEventListener("click", async () => {
+  const fileInput = document.getElementById("staff-csv-file");
+  const file = fileInput.files?.[0];
+  if (!file) { toast("Choose a CSV file first.", "error"); return; }
+
+  const btn = document.getElementById("staff-csv-upload");
+  const statusEl = document.getElementById("staff-csv-status");
+  const resultsEl = document.getElementById("staff-csv-results");
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+  statusEl.classList.remove("hidden");
+  statusEl.className = "text-xs mt-2";
+  statusEl.textContent = "Reading CSV...";
+  resultsEl.innerHTML = "";
+
+  try {
+    const text = await readFileAsText(file);
+    const rows = parseCsvFile(text);
+    if (rows.length === 0) {
+      statusEl.className = "text-xs mt-2 text-red-600";
+      statusEl.textContent = "No rows found in that file.";
+      return;
+    }
+
+    const validClasses = validStaffClassAssignments();
+    const validSubjects = validStaffSubjects();
+
+    const results = await bulkCreateAccounts("staff", rows, (row) => {
+      const fullName = (row.full_name || "").trim();
+      if (!fullName) throw new Error("Missing full_name.");
+      const classes = splitSemicolonList(row.classes);
+      const badClass = classes.find((c) => !validClasses.has(c.toLowerCase()));
+      if (badClass) throw new Error(`Class "${badClass}" not recognized.`);
+      const subjects = splitSemicolonList(row.subjects);
+      const badSubject = subjects.find((s) => !validSubjects.has(s.toLowerCase()));
+      if (badSubject) throw new Error(`Subject "${badSubject}" not recognized.`);
+      return { fullName, position: (row.position || "").trim(), classes, subjects };
+    }, (done, total) => { statusEl.textContent = `Adding ${done} of ${total}...`; });
+
+    resultsEl.innerHTML = renderBulkResultsHtml(results);
+    statusEl.classList.add("hidden");
+    fileInput.value = "";
+    await loadStaff();
+    await loadStats();
+    toast("Bulk staff upload finished.");
+  } catch (err) {
+    console.error(err);
+    statusEl.className = "text-xs mt-2 text-red-600";
+    statusEl.textContent = "Couldn't read that file.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Upload CSV";
   }
 });
 
@@ -1049,7 +1331,13 @@ async function saveStaffEdit(id) {
 async function deleteStaff(id) {
   const st = STAFF_CACHE.find((x) => x.$id === id);
   if (!st) return;
-  if (!confirm(`Delete ${st.full_name} (${st.school_id})? This removes their login and staff access. This cannot be undone.`)) return;
+  const ok = await confirmModal({
+    title: `Delete ${st.full_name}?`,
+    message: `This removes their login (${st.school_id}) and staff access. This cannot be undone.`,
+    confirmLabel: "Delete staff",
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     await deleteAccount("staff", id);
@@ -1128,6 +1416,35 @@ document.getElementById("sc-search")?.addEventListener("input", debounce(loadSco
 /* ---------- Analytics ---------- */
 const TERM_ORDER = ["First Term", "Second Term", "Third Term"];
 const GRADE_COLORS = { A: "#3c7360", B: "#5c8f79", C: "#c9a227", D: "#d97a3c", E: "#c9622c", F: "#b3392c" };
+/* ---------- Security / device alerts ---------- */
+async function loadDeviceAlerts() {
+  const tbody = document.getElementById("security-table");
+  const emptyEl = document.getElementById("security-empty");
+  try {
+    const { documents } = await databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.deviceAlerts, [
+      Query.orderDesc("$createdAt"),
+      Query.limit(100),
+    ]);
+    if (!documents.length) {
+      tbody.innerHTML = "";
+      emptyEl.classList.remove("hidden");
+      return;
+    }
+    emptyEl.classList.add("hidden");
+    tbody.innerHTML = documents.map((a) => `
+      <tr class="border-b border-ink/5">
+        <td class="py-2 pr-3 text-ink/60">${new Date(a.$createdAt).toLocaleString()}</td>
+        <td class="py-2 pr-3 font-medium">${escapeHtml(a.full_name || "—")}</td>
+        <td class="py-2 pr-3 font-idmono">${escapeHtml(a.school_id || "—")}</td>
+        <td class="py-2 pr-3 capitalize">${escapeHtml(a.role || "—")}</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    console.error(err);
+    toast("Couldn't load device alerts.", "error");
+  }
+}
+
 let analyticsCharts = {}; // keyed by canvas id, so we can destroy before redrawing
 
 function renderChart(canvasId, config) {
@@ -1362,7 +1679,13 @@ async function saveScoreEdit(id) {
 async function deleteScore(id) {
   const sc = SCORES_CACHE.find((x) => x.$id === id);
   if (!sc) return;
-  if (!confirm(`Delete the ${sc.subject} score for ${sc.student_name || sc.student_id} (${sc.term})? This cannot be undone.`)) return;
+  const ok = await confirmModal({
+    title: "Delete this score?",
+    message: `The ${sc.subject} score for ${sc.student_name || sc.student_id} (${sc.term}) will be permanently removed. This cannot be undone.`,
+    confirmLabel: "Delete score",
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     await databases.deleteDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.scores, id);
@@ -1467,7 +1790,13 @@ document.getElementById("material-form")?.addEventListener("submit", async (e) =
 async function deleteMaterial(id) {
   const m = MATERIALS_CACHE.find((x) => x.$id === id);
   if (!m) return;
-  if (!confirm(`Delete "${m.title}"? This removes it from every student's Digital Library. This cannot be undone.`)) return;
+  const ok = await confirmModal({
+    title: `Delete "${m.title}"?`,
+    message: "This removes it from every student's Digital Library. This cannot be undone.",
+    confirmLabel: "Delete material",
+    danger: true,
+  });
+  if (!ok) return;
 
   try {
     // Deleting the record also removes its attached file — PocketBase
@@ -1529,236 +1858,6 @@ document.getElementById("message-form").addEventListener("submit", async (e) => 
     console.error(err);
     toast("Couldn't send message.", "error");
   }
-});
-
-/* ---------- CBT tests ----------
-   Same feature staff already have, opened up to admin too so the
-   school office can build/publish/retire tests across ANY class —
-   not just ones a particular teacher is assigned to. Unlike staff.js
-   (which only lists tests it created), this lists every test in the
-   school, and shows who each one was built by. */
-let CBT_TESTS_CACHE = [];
-let cbtQuestionCount = 0;
-
-function populateCbtDropdowns() {
-  const uniqueClassNames = [...new Set(CLASSES_CACHE.map((c) => c.name))];
-  const allSubjects = new Set();
-  CLASSES_CACHE.forEach((c) => (c.subjects || []).forEach((s) => allSubjects.add(s)));
-  document.getElementById("cbt-class").innerHTML = uniqueClassNames.map((c) => `<option>${escapeHtml(c)}</option>`).join("") || `<option value="">No classes yet</option>`;
-  document.getElementById("cbt-subject").innerHTML = [...allSubjects].map((s) => `<option>${escapeHtml(s)}</option>`).join("") || `<option value="">No subjects yet</option>`;
-  updateCbtArmOptions();
-}
-
-/** Refills the Arm dropdown for whichever class is currently picked.
- * Blank/"All arms" is always first and means the test targets the
- * whole class, same as before this option existed. */
-function updateCbtArmOptions() {
-  const className = document.getElementById("cbt-class").value;
-  const cls = CLASSES_CACHE.find((c) => c.name === className);
-  const arms = cls?.arms || [];
-  const armSel = document.getElementById("cbt-arm");
-  armSel.innerHTML = `<option value="">All arms</option>` + arms.map((a) => `<option>${escapeHtml(a)}</option>`).join("");
-}
-document.getElementById("cbt-class")?.addEventListener("change", updateCbtArmOptions);
-
-function addCbtQuestionBlock() {
-  const qIndex = cbtQuestionCount++;
-  const wrap = document.createElement("div");
-  wrap.className = "border border-ink/10 rounded-xl p-3.5 cbt-question-block";
-  wrap.dataset.qIndex = qIndex;
-  wrap.innerHTML = `
-    <div class="flex items-start justify-between gap-2 mb-2">
-      <textarea rows="2" placeholder="Question text" class="cbt-q-text flex-1 px-3 py-2 rounded-lg border border-ink/10 outline-none focus:border-forest-600 text-sm"></textarea>
-      <button type="button" class="cbt-remove-q text-red-600 text-xs font-medium hover:underline shrink-0 mt-2">Remove</button>
-    </div>
-    <div class="space-y-1.5">
-      ${[0, 1, 2, 3].map((i) => `
-        <label class="flex items-center gap-2 text-sm">
-          <input type="radio" name="cbt-correct-${qIndex}" value="${i}" class="cbt-correct-radio" ${i === 0 ? "checked" : ""} />
-          <input type="text" placeholder="Option ${i + 1}" class="cbt-option flex-1 px-3 py-1.5 rounded-lg border border-ink/10 outline-none focus:border-forest-600 text-sm" />
-        </label>
-      `).join("")}
-    </div>
-  `;
-  wrap.querySelector(".cbt-remove-q").addEventListener("click", () => wrap.remove());
-  document.getElementById("cbt-questions").appendChild(wrap);
-}
-
-document.getElementById("cbt-add-question").addEventListener("click", addCbtQuestionBlock);
-addCbtQuestionBlock(); // start every new form with one question ready to fill in
-
-document.getElementById("cbt-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const blocks = [...document.querySelectorAll(".cbt-question-block")];
-  if (blocks.length === 0) {
-    toast("Add at least one question.", "error");
-    return;
-  }
-
-  const questions = [];
-  for (const block of blocks) {
-    const text = block.querySelector(".cbt-q-text").value.trim();
-    const options = [...block.querySelectorAll(".cbt-option")].map((inp) => inp.value.trim());
-    const correct = Number(block.querySelector(".cbt-correct-radio:checked")?.value ?? -1);
-    if (!text || options.some((o) => !o) || correct < 0) {
-      toast("Every question needs text, 4 options, and a marked correct answer.", "error");
-      return;
-    }
-    questions.push({ q: text, options, correct });
-  }
-
-  const btn = e.target.querySelector("button[type=submit]");
-  btn.disabled = true;
-  btn.textContent = "Saving...";
-
-  try {
-    await databases.createDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, ID.unique(), {
-      title: document.getElementById("cbt-title").value.trim(),
-      class_name: document.getElementById("cbt-class").value,
-      arm: document.getElementById("cbt-arm").value || "",
-      subject: document.getElementById("cbt-subject").value,
-      term: document.getElementById("cbt-term").value,
-      duration_minutes: Number(document.getElementById("cbt-duration").value) || 20,
-      questions: JSON.stringify(questions),
-      published: false,
-      created_by: ADMIN_PROFILE.$id,
-    });
-
-    toast("Test saved as a draft.");
-    e.target.reset();
-    populateCbtDropdowns();
-    document.getElementById("cbt-questions").innerHTML = "";
-    cbtQuestionCount = 0;
-    addCbtQuestionBlock();
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Couldn't save the test.", "error");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Save test";
-  }
-});
-
-/** Best-effort "who built this" label: checks the staff cache first,
- * then falls back to "You" for tests admin itself created. */
-function cbtCreatorLabel(createdById) {
-  if (createdById === ADMIN_PROFILE?.$id) return "You";
-  const staffMember = STAFF_CACHE.find((s) => s.$id === createdById);
-  return staffMember ? staffMember.full_name : "Staff";
-}
-
-async function loadCbtTests() {
-  const list = document.getElementById("cbt-list");
-  try {
-    const { documents } = await databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, [
-      Query.orderDesc("$createdAt"),
-      Query.limit(100),
-    ]);
-    CBT_TESTS_CACHE = documents;
-  } catch (err) {
-    console.error(err);
-    list.innerHTML = `<p class="text-sm text-red-600">Couldn't load tests.</p>`;
-    return;
-  }
-
-  if (CBT_TESTS_CACHE.length === 0) {
-    list.innerHTML = `<p class="text-sm text-ink/40">No tests yet — build one on the left, or wait for staff to publish theirs.</p>`;
-    return;
-  }
-
-  list.innerHTML = CBT_TESTS_CACHE.map((t) => {
-    const qCount = (() => { try { return JSON.parse(t.questions).length; } catch { return 0; } })();
-    return `
-      <div class="border border-ink/10 rounded-xl p-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="font-display font-semibold">${escapeHtml(t.title)}</p>
-            <p class="text-xs text-ink/50 mt-1">${escapeHtml(t.class_name)}${t.arm ? " (" + escapeHtml(t.arm) + ")" : ""} · ${escapeHtml(t.subject)} · ${escapeHtml(t.term)} · ${qCount} question${qCount === 1 ? "" : "s"} · ${t.duration_minutes} min · By ${escapeHtml(cbtCreatorLabel(t.created_by))}</p>
-          </div>
-          <span class="pill ${t.published ? "pill-green" : "pill-gray"} shrink-0">${t.published ? "Published" : "Draft"}</span>
-        </div>
-        <div class="flex gap-3 mt-3 text-xs font-medium">
-          <button type="button" class="text-forest-700 hover:underline" onclick="toggleCbtPublish('${t.$id}')">${t.published ? "Unpublish" : "Publish"}</button>
-          <button type="button" class="text-forest-700 hover:underline" onclick="viewCbtResults('${t.$id}')">View results</button>
-          <button type="button" class="text-red-600 hover:underline" onclick="deleteCbtTest('${t.$id}')">Delete</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-async function toggleCbtPublish(testId) {
-  const test = CBT_TESTS_CACHE.find((t) => t.$id === testId);
-  if (!test) return;
-  try {
-    await databases.updateDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, testId, { published: !test.published });
-    toast(test.published ? "Test unpublished." : "Test published — students can now take it.");
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Couldn't update the test.", "error");
-  }
-}
-
-async function deleteCbtTest(testId) {
-  if (!confirm("Delete this test? Existing student attempts stay on record, but the test itself will be gone.")) return;
-  try {
-    await databases.deleteDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, testId);
-    toast("Test deleted.");
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Couldn't delete the test.", "error");
-  }
-}
-
-async function viewCbtResults(testId) {
-  const test = CBT_TESTS_CACHE.find((t) => t.$id === testId);
-  if (!test) return;
-
-  const panel = document.getElementById("cbt-results-panel");
-  panel.classList.remove("hidden");
-  document.getElementById("cbt-results-title").textContent = `Results — ${test.title}`;
-  document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-4"><div class="skeleton h-6 rounded-lg"></div></td></tr>`;
-
-  try {
-    const { documents: attempts } = await databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtAttempts, [
-      Query.equal("test_id", testId),
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-
-    if (attempts.length === 0) {
-      document.getElementById("cbt-results-stats").innerHTML = "";
-      document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-6 text-center text-ink/40 text-sm">No submissions yet.</td></tr>`;
-      return;
-    }
-
-    const avg = (attempts.reduce((sum, a) => sum + (a.score / (a.total_questions || 1)) * 100, 0) / attempts.length).toFixed(0);
-    const highest = Math.max(...attempts.map((a) => (a.score / (a.total_questions || 1)) * 100)).toFixed(0);
-    document.getElementById("cbt-results-stats").innerHTML = `
-      <div><p class="text-ink/50 mb-1">Submissions</p><p class="font-display font-bold text-lg">${attempts.length}</p></div>
-      <div><p class="text-ink/50 mb-1">Class average</p><p class="font-display font-bold text-lg">${avg}%</p></div>
-      <div><p class="text-ink/50 mb-1">Highest</p><p class="font-display font-bold text-lg">${highest}%</p></div>
-    `;
-
-    document.getElementById("cbt-results-table").innerHTML = attempts.map((a) => `
-      <tr class="border-b border-ink/5">
-        <td class="py-2 pr-3">${escapeHtml(a.student_name || a.student_auth_id)}</td>
-        <td class="py-2 pr-3 font-semibold">${a.score}/${a.total_questions}</td>
-        <td class="py-2 pr-3 text-ink/50">${new Date(a.$createdAt).toLocaleString()}</td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error(err);
-    document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-6 text-center text-red-600 text-sm">Couldn't load results.</td></tr>`;
-  }
-}
-
-document.getElementById("cbt-results-close").addEventListener("click", () => {
-  document.getElementById("cbt-results-panel").classList.add("hidden");
 });
 
 /* ---------- Boot ---------- */

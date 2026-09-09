@@ -366,3 +366,313 @@ function downloadFullReportCardPdf(profile, allScores, { session = "" } = {}) {
 
   savePdf(doc, `report-card-${pdfSafeName(profile.school_id || profile.full_name)}-full.pdf`);
 }
+
+/* ============================================================
+   ID CARD — PRINT / DOWNLOAD
+   Opens a dedicated print window sized to a real ID card
+   (CR80 standard, 85.6mm x 54mm — the size of a bank card) with
+   the person's actual photo embedded as a normal <img>, so this
+   never has to touch canvas/toDataURL and never runs into
+   cross-origin pixel-read issues the way a canvas export would.
+   The user hits Print (or the browser's own dialog) and can
+   "Save as PDF" from there — that's the "download for print out"
+   path for every ID card in the app (admin view, and both the
+   student and staff dashboards).
+   ============================================================ */
+
+const ID_CARD_GREEN_900 = "#0e1f19";
+const ID_CARD_GREEN_700 = "#2b5646";
+const ID_CARD_GREEN_600 = "#3c7360";
+
+// Card color follows the *role on the card*, not whichever portal is
+// doing the printing — a student's ID is always amber and a staff
+// member's is always blue, whether it's printed from the student's
+// own dashboard, the staff dashboard, or the admin table. Mirrors
+// the accent colors set for student.html/staff.html in their own
+// tailwind.config + :root blocks.
+const ID_CARD_THEMES = {
+  green: { 900: ID_CARD_GREEN_900, 700: ID_CARD_GREEN_700, 600: ID_CARD_GREEN_600 },
+  blue: { 900: "#0b1e33", 700: "#1f4e78", 600: "#2f6ea0" },
+  amber: { 900: "#2b1704", 700: "#8a4a0f", 600: "#b56b1c" },
+};
+
+/** Builds the full standalone HTML document for the print window.
+ * `card`: { org, cardLabel, name, subtitle, idLabel, idValue,
+ *           photoUrl, initialsText, avatarBg, theme } */
+function idCardDocumentHtml(card) {
+  const theme = ID_CARD_THEMES[card.theme] || ID_CARD_THEMES.green;
+  const photoBlock = card.photoUrl
+    ? `<img class="photo" src="${card.photoUrl}" alt="${escapeHtml(card.name)}" />`
+    : `<div class="photo photo-fallback" style="background:${card.avatarBg || theme[600]}">${escapeHtml(card.initialsText || "")}</div>`;
+
+  // Back-of-card QR block. Only rendered when the caller supplied
+  // a pre-rendered qrDataUrl (a data:image/png;base64,... string —
+  // see printIdCard below, which generates this in the main page
+  // using the already-loaded qrcode library, rather than asking
+  // this print popup to load a CDN script itself). Older records
+  // without a qr_secret yet just get a front-only card, unchanged.
+  const backCardBlock = card.qrDataUrl
+    ? `
+  <div class="card-page">
+    <div class="card card-back">
+      <p class="org back-org">${escapeHtml(card.org)}<br/>Scan to verify identity</p>
+      <div class="qr-wrap"><img class="qr-img" src="${card.qrDataUrl}" alt="QR code" /></div>
+      <p class="back-hint">Used once at login, after your name &amp; ID, to confirm this is your own card.</p>
+    </div>
+  </div>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(card.name)} — ${escapeHtml(card.idLabel)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  @page { size: 85.6mm 54mm; margin: 0; }
+  html, body { background: #e8e6df; }
+  body {
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px 12px;
+  }
+  .card {
+    position: relative;
+    width: 85.6mm;
+    height: 54mm;
+    border-radius: 3.2mm;
+    overflow: hidden;
+    color: #fff;
+    background: linear-gradient(160deg, ${theme[900]} 0%, ${theme[700]} 55%, ${theme[600]} 100%);
+    padding: 4.2mm 4.6mm 3.6mm;
+    box-shadow: 0 10px 30px rgba(15,30,25,0.35);
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .card::before, .card::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 3mm; left: 50%; transform: translateX(-50%);
+    width: 13mm; height: 2.4mm; border-radius: 999px;
+    background: rgba(255,255,255,0.25);
+  }
+  .card::after {
+    content: "";
+    position: absolute;
+    right: -8mm; bottom: -8mm;
+    width: 34mm; height: 34mm; border-radius: 999px;
+    border: 5mm solid rgba(255,255,255,0.06);
+  }
+  .top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 2.2mm; }
+  .org { font-family: 'IBM Plex Mono', monospace; font-size: 6.4pt; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.65); max-width: 44mm; line-height: 1.35; }
+  .photo, .photo-fallback {
+    width: 15mm; height: 15mm;
+    border-radius: 2.4mm;
+    object-fit: cover;
+    border: 0.6mm solid rgba(255,255,255,0.9);
+    box-shadow: 0 2mm 4mm rgba(0,0,0,0.25);
+    flex-shrink: 0;
+  }
+  .photo-fallback { display: flex; align-items: center; justify-content: center; font-family: 'Sora', sans-serif; font-weight: 800; font-size: 12pt; }
+  .name { font-family: 'Sora', sans-serif; font-weight: 800; font-size: 12.5pt; margin-top: 3.2mm; line-height: 1.15; }
+  .subtitle { font-size: 7.6pt; color: rgba(255,255,255,0.72); margin-top: 1mm; }
+  .bottom-row { position: absolute; left: 4.6mm; right: 4.6mm; bottom: 3.4mm; display: flex; justify-content: space-between; align-items: flex-end; }
+  .id-label { font-size: 6pt; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 0.8mm; }
+  .id-value { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 11pt; letter-spacing: 0.06em; }
+  .barcode { position: absolute; left: 0; right: 0; bottom: 0; height: 2.6mm; background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 0.5mm, transparent 0.5mm 1.2mm, rgba(255,255,255,0.3) 1.2mm 1.6mm, transparent 1.6mm 2.6mm); opacity: 0.85; }
+
+  /* Back of card — QR only, same physical CR80 size as the front */
+  .card-back { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2.4mm; padding: 3mm; }
+  .back-org { position: static; max-width: none; text-align: center; }
+  .qr-wrap { background: #fff; border-radius: 1.6mm; padding: 1.6mm; line-height: 0; }
+  .qr-wrap canvas, .qr-wrap .qr-img { display: block; width: 22mm; height: 22mm; }
+  .back-hint { font-size: 5.6pt; color: rgba(255,255,255,0.6); max-width: 62mm; line-height: 1.3; }
+
+  .card-page:not(:last-of-type) { margin-bottom: 4px; }
+  @media print {
+    .card-page { page-break-after: always; }
+    .card-page:last-of-type { page-break-after: auto; }
+  }
+
+  .toolbar { display: flex; gap: 10px; }
+  .toolbar button {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+  }
+  .btn-print { background: ${theme[700]}; color: #fff; }
+  .hint { font-size: 12px; color: #52524a; text-align: center; max-width: 320px; }
+
+  @media print {
+    body { padding: 0; background: #fff; min-height: 0; }
+    .toolbar, .hint { display: none !important; }
+    .card { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+  <div class="card-page">
+    <div class="card">
+      <div class="top-row">
+        <p class="org">${escapeHtml(card.org)}<br/>${escapeHtml(card.cardLabel)}</p>
+        ${photoBlock}
+      </div>
+      <p class="name">${escapeHtml(card.name)}</p>
+      <p class="subtitle">${escapeHtml(card.subtitle || "")}</p>
+      <div class="bottom-row">
+        <div>
+          <p class="id-label">${escapeHtml(card.idLabel)}</p>
+          <p class="id-value">${escapeHtml(card.idValue || "—")}</p>
+        </div>
+      </div>
+      <div class="barcode"></div>
+    </div>
+  </div>
+  ${backCardBlock}
+  <div class="toolbar">
+    <button type="button" class="btn-print" onclick="window.print()">🖨 Print / Save as PDF</button>
+  </div>
+  <p class="hint">Choose "Save as PDF" in the print dialog to download this ID card for printing.${card.qrDataUrl ? " Page 2 is the back — print both sides." : ""}</p>
+  <script>
+    (function () {
+      var photoImg = document.querySelector("img.photo");
+      var qrImg = document.querySelector("img.qr-img");
+      var photoDone = false;
+      var qrDone = !qrImg;
+
+      function maybeGo() { if (photoDone && qrDone) setTimeout(function () { window.print(); }, 200); }
+
+      function waitFor(el, onDone) {
+        if (!el || el.complete) { onDone(); return; }
+        el.addEventListener("load", onDone);
+        el.addEventListener("error", onDone);
+        setTimeout(onDone, 1500); // fallback in case neither event fires
+      }
+
+      waitFor(photoImg, function () { photoDone = true; maybeGo(); });
+      if (qrImg) waitFor(qrImg, function () { qrDone = true; maybeGo(); });
+
+      maybeGo();
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+/** Opens the print window for an arbitrary card descriptor (see
+ * idCardDocumentHtml for the shape). Shared by the three helpers
+ * below — call one of those instead of this directly.
+ *
+ * If card.qrPayload is set, this renders the QR to a PNG data URL
+ * right here in the main page (where the qrcode library is already
+ * loaded and known to work) before opening the print window, and
+ * hands the popup a plain <img>. The popup never has to load its
+ * own script — that's what was leaving the QR square blank before. */
+async function printIdCard(card) {
+  let qrDataUrl = "";
+  if (card.qrPayload) {
+    try {
+      if (typeof QRCode === "undefined") {
+        throw new Error("QRCode library isn't loaded on this page — check the <script> tag for cdn.jsdelivr.net/npm/qrcodejs in this page's <head>.");
+      }
+      const holder = document.createElement("div");
+      holder.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
+      document.body.appendChild(holder);
+      // eslint-disable-next-line no-new -- constructor renders synchronously into `holder`
+      new QRCode(holder, { text: card.qrPayload, width: 440, height: 440, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+      const canvasEl = holder.querySelector("canvas");
+      qrDataUrl = canvasEl ? canvasEl.toDataURL("image/png") : "";
+      holder.remove();
+      if (!qrDataUrl) throw new Error("QRCode rendered no canvas — this browser may not support the canvas element.");
+    } catch (err) {
+      console.error("QR generation failed:", err);
+    }
+  }
+
+  const win = window.open("", "_blank", "width=480,height=640");
+  if (!win) {
+    toast("Your browser blocked the print window — allow pop-ups for this site and try again.", "error");
+    return;
+  }
+  win.document.open();
+  win.document.write(idCardDocumentHtml({ ...card, qrDataUrl }));
+  win.document.close();
+}
+
+/** Builds a card descriptor from a student/staff record + a photo
+ * URL resolved by the caller (pb.files.getURL isn't available in
+ * every context this file is used from, so it's passed in). */
+function idCardFromRecord(record, { cardLabel, idLabel, subtitle, photoUrl, theme }) {
+  const name = record.full_name || "—";
+  const recordId = record.$id || record.id;
+  // Only records created after the QR-login migration have a
+  // qr_secret — older ones just print a front-only card until
+  // they're re-saved.
+  const qrPayload = record.qr_secret ? JSON.stringify({ id: recordId, secret: record.qr_secret }) : "";
+  return {
+    org: (typeof POCKETBASE_CONFIG !== "undefined" && POCKETBASE_CONFIG.schoolName) || "School",
+    cardLabel,
+    name,
+    subtitle,
+    idLabel,
+    idValue: record.school_id || "—",
+    photoUrl: photoUrl || "",
+    initialsText: initials(name),
+    avatarBg: avatarColor(record.$id || name),
+    qrPayload,
+    theme,
+  };
+}
+
+/** Admin/staff-table entry point: student record + its class name. */
+async function downloadStudentIdCardFor(record) {
+  const recordId = record.$id || record.id;
+  if (!record.qr_secret) {
+    try {
+      const { qrSecret } = await ensureQrSecret("student", recordId);
+      record.qr_secret = qrSecret;
+    } catch (err) {
+      console.error(err);
+      if (typeof toast === "function") toast("Couldn't generate a QR code — printing the card without one.", "error");
+    }
+  }
+  const photoUrl = record.photo ? pb.files.getURL(record, record.photo) : "";
+  const subtitle = `${record.class_name || ""}${record.arm ? " · Arm " + record.arm : ""}`;
+  printIdCard(idCardFromRecord(record, { cardLabel: "Student ID Card", idLabel: "Student ID", subtitle, photoUrl, theme: "amber" }));
+}
+
+/** Admin/staff-table entry point: staff record. */
+async function downloadStaffIdCardFor(record) {
+  const recordId = record.$id || record.id;
+  if (!record.qr_secret) {
+    try {
+      const { qrSecret } = await ensureQrSecret("staff", recordId);
+      record.qr_secret = qrSecret;
+    } catch (err) {
+      console.error(err);
+      if (typeof toast === "function") toast("Couldn't generate a QR code — printing the card without one.", "error");
+    }
+  }
+  const photoUrl = record.photo ? pb.files.getURL(record, record.photo) : "";
+  printIdCard(idCardFromRecord(record, { cardLabel: "Staff ID Card", idLabel: "Staff ID", subtitle: record.position || "Staff", photoUrl, theme: "blue" }));
+}

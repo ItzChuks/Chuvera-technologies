@@ -18,7 +18,6 @@ function setActiveTab(tab) {
     overview: ["Overview", "Your ID card, at a glance"],
     scores: ["Enter Scores", "Record scores for your assigned classes"],
     students: ["Add Student", "Add students to a class you're assigned to"],
-    cbt: ["CBT", "Build tests and review results for your classes"],
     messages: ["Message Class", "Reach a class you're assigned to"],
   };
   document.getElementById("page-title").textContent = titles[tab][0];
@@ -26,7 +25,6 @@ function setActiveTab(tab) {
 
   if (tab === "scores") loadEntrySheet();
   if (tab === "students") loadStudents(document.getElementById("student-search")?.value || "");
-  if (tab === "cbt") loadCbtTests();
 
   requestAnimationFrame(refreshNavIndicators);
 }
@@ -35,14 +33,24 @@ document.querySelectorAll("#sidebar-nav .nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => navigateToTab(btn.dataset.tab));
 });
 
-document.getElementById("logout-btn").addEventListener("click", () => logout("index.html"));
-document.getElementById("logout-btn-mobile").addEventListener("click", () => logout("index.html"));
+document.getElementById("logout-btn").addEventListener("click", () => confirmLogout("index.html"));
+document.getElementById("logout-btn-mobile").addEventListener("click", () => confirmLogout("index.html"));
+
+document.getElementById("download-id-btn").addEventListener("click", () => {
+  if (!PROFILE) return;
+  downloadStaffIdCardFor(PROFILE);
+});
 
 function renderProfile(profile) {
   document.getElementById("p-name").textContent = profile.full_name;
   document.getElementById("p-position").textContent = profile.position || "Staff";
   document.getElementById("p-id").textContent = profile.school_id;
-  document.getElementById("p-initials").textContent = initials(profile.full_name);
+
+  const photoWrap = document.getElementById("p-photo-wrap");
+  const photoUrl = profile.photo ? pb.files.getURL(profile, profile.photo) : "";
+  photoWrap.innerHTML = photoUrl
+    ? `<img src="${photoUrl}" alt="${escapeHtml(profile.full_name || "")}" class="w-full h-full object-cover cursor-zoom-in" data-photo-view="${escapeHtml(photoUrl)}" data-photo-name="${escapeHtml(profile.full_name || "")}" />`
+    : `<div class="w-full h-full grid place-items-center font-display font-bold text-white text-lg" style="background:${avatarColor(profile.$id || profile.full_name || "?")}">${escapeHtml(initials(profile.full_name || "?"))}</div>`;
 
   document.getElementById("p-classes").innerHTML = (profile.classes || []).map((c) => `<span class="pill pill-green">${c}</span>`).join("") || `<p class="text-sm text-ink/40">None assigned yet.</p>`;
   document.getElementById("p-subjects").innerHTML = (profile.subjects || []).map((s) => `<span class="pill pill-green">${s}</span>`).join("") || `<p class="text-sm text-ink/40">None assigned yet.</p>`;
@@ -58,31 +66,7 @@ function renderProfile(profile) {
   // you're only assigned to teach one of them.
   const uniqueClassNames = [...new Set((profile.classes || []).map((c) => parseClassAssignment(c).className))];
   document.getElementById("m-class").innerHTML = uniqueClassNames.map((c) => `<option>${c}</option>`).join("") || `<option value="">No class assigned</option>`;
-
-  // CBT tests are scoped to a whole class by default (not a specific
-  // arm) — same reasoning as messaging above — but staff can pick a
-  // specific arm on the form itself if they only want one arm to see
-  // a given test; see updateCbtArmOptions().
-  document.getElementById("cbt-class").innerHTML = uniqueClassNames.map((c) => `<option>${c}</option>`).join("") || `<option value="">No class assigned</option>`;
-  document.getElementById("cbt-subject").innerHTML = subjectOpts || `<option value="">No subject assigned</option>`;
-  updateCbtArmOptions();
 }
-
-/** Refills the Arm dropdown for whichever class is currently picked
- * in the CBT form. "All arms" is always first and targets the whole
- * class, same as before this option existed. If this staff member
- * is assigned to the whole class, every arm the class has is
- * offered; if they're only assigned specific arms, only those show. */
-function updateCbtArmOptions() {
-  const className = document.getElementById("cbt-class").value;
-  const assignments = (PROFILE.classes || []).map((c) => parseClassAssignment(c)).filter((p) => p.className === className);
-  const assignedWholeClass = assignments.some((p) => !p.arm);
-  const cls = CLASSES_CACHE.find((c) => c.name === className);
-  const arms = assignedWholeClass ? cls?.arms || [] : assignments.map((p) => p.arm).filter(Boolean);
-  const armSel = document.getElementById("cbt-arm");
-  armSel.innerHTML = `<option value="">All arms</option>` + arms.map((a) => `<option>${escapeHtml(a)}</option>`).join("");
-}
-document.getElementById("cbt-class")?.addEventListener("change", updateCbtArmOptions);
 
 async function loadEntrySheet() {
   const rawClass = document.getElementById("e-class").value;
@@ -403,7 +387,7 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
     const guardianPhone = document.getElementById("s-guardian-phone").value.trim();
     const guardianEmail = document.getElementById("s-guardian-email").value.trim();
 
-    const { schoolId } = await createAccount("student", {
+    const { schoolId, userId, qrSecret } = await createAccount("student", {
       fullName,
       classId,
       className: cls.name,
@@ -415,10 +399,24 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
       guardianEmail,
     });
 
+    let idCard = null;
     document.getElementById("modal-name").textContent = fullName;
     document.getElementById("modal-meta").textContent = `${cls.name}${arm ? " · Arm " + arm : ""}`;
     document.getElementById("modal-id").textContent = schoolId;
-    document.getElementById("modal-initials").textContent = initials(fullName);
+    document.getElementById("modal-photo-wrap").innerHTML = `<div class="w-full h-full grid place-items-center font-display font-bold text-white text-lg" style="background:${avatarColor(fullName)}">${escapeHtml(initials(fullName))}</div>`;
+    idCard = {
+      org: (typeof POCKETBASE_CONFIG !== "undefined" && POCKETBASE_CONFIG.schoolName) || "School",
+      cardLabel: "Student ID Card",
+      name: fullName,
+      subtitle: `${cls.name}${arm ? " · Arm " + arm : ""}`,
+      idLabel: "Student ID",
+      idValue: schoolId,
+      photoUrl: "",
+      initialsText: initials(fullName),
+      avatarBg: avatarColor(fullName),
+      qrPayload: qrSecret ? JSON.stringify({ id: userId, secret: qrSecret }) : "",
+    };
+    document.getElementById("modal-download-id").onclick = () => printIdCard(idCard);
     document.getElementById("id-modal").classList.remove("hidden");
     document.getElementById("id-modal").classList.add("flex");
 
@@ -440,221 +438,78 @@ document.getElementById("student-form").addEventListener("submit", async (e) => 
   }
 });
 
+document.getElementById("students-csv-template")?.addEventListener("click", () => {
+  downloadCsvTemplate("students-template.csv", ["full_name", "class", "arm", "department", "guardian_name", "guardian_phone", "guardian_email"], [
+    ["Amaka Obi", "JSS1", "A", "", "Mrs. Chidinma Obi", "08012345678", "chidinma.obi@example.com"],
+    ["Tunde Bakare", "SS2", "B", "Science", "Mr. Femi Bakare", "08087654321", ""],
+  ]);
+});
+
+document.getElementById("students-csv-upload")?.addEventListener("click", async () => {
+  const fileInput = document.getElementById("students-csv-file");
+  const file = fileInput.files?.[0];
+  if (!file) { toast("Choose a CSV file first.", "error"); return; }
+
+  const btn = document.getElementById("students-csv-upload");
+  const statusEl = document.getElementById("students-csv-status");
+  const resultsEl = document.getElementById("students-csv-results");
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+  statusEl.classList.remove("hidden");
+  statusEl.className = "text-xs mt-2";
+  statusEl.textContent = "Reading CSV...";
+  resultsEl.innerHTML = "";
+
+  try {
+    const text = await readFileAsText(file);
+    const rows = parseCsvFile(text);
+    if (rows.length === 0) {
+      statusEl.className = "text-xs mt-2 text-red-600";
+      statusEl.textContent = "No rows found in that file.";
+      return;
+    }
+
+    // CLASSES_CACHE here is already filtered to this teacher's own
+    // assigned classes (see loadClasses()), and the create-account
+    // route re-checks that server-side too — so a row naming a class
+    // outside their assignment fails safely either way.
+    const results = await bulkCreateAccounts("student", rows, (row) => {
+      const fullName = (row.full_name || "").trim();
+      if (!fullName) throw new Error("Missing full_name.");
+      const className = (row.class || "").trim();
+      const cls = CLASSES_CACHE.find((c) => c.name.toLowerCase() === className.toLowerCase());
+      if (!cls) throw new Error(`Class "${className}" not found among your assigned classes.`);
+      return {
+        fullName,
+        classId: cls.$id,
+        className: cls.name,
+        arm: (row.arm || "").trim(),
+        department: (row.department || "").trim(),
+        subjects: cls.subjects || [],
+        guardianName: (row.guardian_name || "").trim(),
+        guardianPhone: (row.guardian_phone || "").trim(),
+        guardianEmail: (row.guardian_email || "").trim(),
+      };
+    }, (done, total) => { statusEl.textContent = `Adding ${done} of ${total}...`; });
+
+    resultsEl.innerHTML = renderBulkResultsHtml(results);
+    statusEl.classList.add("hidden");
+    fileInput.value = "";
+    await loadStudents();
+    toast("Bulk student upload finished.");
+  } catch (err) {
+    console.error(err);
+    statusEl.className = "text-xs mt-2 text-red-600";
+    statusEl.textContent = "Couldn't read that file.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Upload CSV";
+  }
+});
+
 document.getElementById("modal-close")?.addEventListener("click", () => {
   document.getElementById("id-modal").classList.add("hidden");
   document.getElementById("id-modal").classList.remove("flex");
-});
-
-/* ---------- CBT tests ---------- */
-let CBT_TESTS_CACHE = [];
-let cbtQuestionCount = 0;
-
-function addCbtQuestionBlock() {
-  const qIndex = cbtQuestionCount++;
-  const wrap = document.createElement("div");
-  wrap.className = "border border-ink/10 rounded-xl p-3.5 cbt-question-block";
-  wrap.dataset.qIndex = qIndex;
-  wrap.innerHTML = `
-    <div class="flex items-start justify-between gap-2 mb-2">
-      <textarea rows="2" placeholder="Question text" class="cbt-q-text flex-1 px-3 py-2 rounded-lg border border-ink/10 outline-none focus:border-forest-600 text-sm"></textarea>
-      <button type="button" class="cbt-remove-q text-red-600 text-xs font-medium hover:underline shrink-0 mt-2">Remove</button>
-    </div>
-    <div class="space-y-1.5">
-      ${[0, 1, 2, 3].map((i) => `
-        <label class="flex items-center gap-2 text-sm">
-          <input type="radio" name="cbt-correct-${qIndex}" value="${i}" class="cbt-correct-radio" ${i === 0 ? "checked" : ""} />
-          <input type="text" placeholder="Option ${i + 1}" class="cbt-option flex-1 px-3 py-1.5 rounded-lg border border-ink/10 outline-none focus:border-forest-600 text-sm" />
-        </label>
-      `).join("")}
-    </div>
-  `;
-  wrap.querySelector(".cbt-remove-q").addEventListener("click", () => wrap.remove());
-  document.getElementById("cbt-questions").appendChild(wrap);
-}
-
-document.getElementById("cbt-add-question").addEventListener("click", addCbtQuestionBlock);
-addCbtQuestionBlock(); // start every new form with one question ready to fill in
-
-document.getElementById("cbt-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  const blocks = [...document.querySelectorAll(".cbt-question-block")];
-  if (blocks.length === 0) {
-    toast("Add at least one question.", "error");
-    return;
-  }
-
-  const questions = [];
-  for (const block of blocks) {
-    const text = block.querySelector(".cbt-q-text").value.trim();
-    const options = [...block.querySelectorAll(".cbt-option")].map((inp) => inp.value.trim());
-    const correct = Number(block.querySelector(".cbt-correct-radio:checked")?.value ?? -1);
-    if (!text || options.some((o) => !o) || correct < 0) {
-      toast("Every question needs text, 4 options, and a marked correct answer.", "error");
-      return;
-    }
-    questions.push({ q: text, options, correct });
-  }
-
-  const btn = e.target.querySelector("button[type=submit]");
-  btn.disabled = true;
-  btn.textContent = "Saving...";
-
-  try {
-    await databases.createDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, ID.unique(), {
-      title: document.getElementById("cbt-title").value.trim(),
-      class_name: document.getElementById("cbt-class").value,
-      arm: document.getElementById("cbt-arm").value || "",
-      subject: document.getElementById("cbt-subject").value,
-      term: document.getElementById("cbt-term").value,
-      duration_minutes: Number(document.getElementById("cbt-duration").value) || 20,
-      questions: JSON.stringify(questions),
-      published: false,
-      created_by: PROFILE.$id,
-    });
-
-    toast("Test saved as a draft.");
-    e.target.reset();
-    document.getElementById("cbt-questions").innerHTML = "";
-    cbtQuestionCount = 0;
-    addCbtQuestionBlock();
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    toast(err.message || "Couldn't save the test.", "error");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Save test";
-  }
-});
-
-async function loadCbtTests() {
-  const list = document.getElementById("cbt-list");
-  try {
-    const { documents } = await databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, [
-      Query.equal("created_by", PROFILE.$id),
-      Query.orderDesc("$createdAt"),
-      Query.limit(100),
-    ]);
-    CBT_TESTS_CACHE = documents;
-  } catch (err) {
-    console.error(err);
-    list.innerHTML = `<p class="text-sm text-red-600">Couldn't load your tests.</p>`;
-    return;
-  }
-
-  if (CBT_TESTS_CACHE.length === 0) {
-    list.innerHTML = `<p class="text-sm text-ink/40">No tests yet — build one on the left.</p>`;
-    return;
-  }
-
-  list.innerHTML = CBT_TESTS_CACHE.map((t) => {
-    const qCount = (() => { try { return JSON.parse(t.questions).length; } catch { return 0; } })();
-    return `
-      <div class="border border-ink/10 rounded-xl p-4">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <p class="font-display font-semibold">${escapeHtml(t.title)}</p>
-            <p class="text-xs text-ink/50 mt-1">${escapeHtml(t.class_name)}${t.arm ? " (" + escapeHtml(t.arm) + ")" : ""} · ${escapeHtml(t.subject)} · ${escapeHtml(t.term)} · ${qCount} question${qCount === 1 ? "" : "s"} · ${t.duration_minutes} min</p>
-          </div>
-          <span class="pill ${t.published ? "pill-green" : "pill-gray"} shrink-0">${t.published ? "Published" : "Draft"}</span>
-        </div>
-        <div class="flex gap-3 mt-3 text-xs font-medium">
-          <button type="button" class="text-forest-700 hover:underline" onclick="toggleCbtPublish('${t.$id}')">${t.published ? "Unpublish" : "Publish"}</button>
-          <button type="button" class="text-forest-700 hover:underline" onclick="viewCbtResults('${t.$id}')">View results</button>
-          <button type="button" class="text-red-600 hover:underline" onclick="deleteCbtTest('${t.$id}')">Delete</button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
-
-async function toggleCbtPublish(testId) {
-  const test = CBT_TESTS_CACHE.find((t) => t.$id === testId);
-  if (!test) return;
-  try {
-    await databases.updateDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, testId, { published: !test.published });
-    toast(test.published ? "Test unpublished." : "Test published — students can now take it.");
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    if (err.code === 404) {
-      // The record's gone server-side (deleted from another tab/
-      // session, or this view is just stale) — the stale button
-      // would otherwise 404 forever on every click. Drop it from
-      // the cached list and re-render so it disappears immediately.
-      toast("That test no longer exists — refreshing your list.", "error");
-      CBT_TESTS_CACHE = CBT_TESTS_CACHE.filter((t) => t.$id !== testId);
-      loadCbtTests();
-    } else {
-      toast(err.message || "Couldn't update the test.", "error");
-    }
-  }
-}
-
-async function deleteCbtTest(testId) {
-  if (!confirm("Delete this test? Existing student attempts stay on record, but the test itself will be gone.")) return;
-  try {
-    await databases.deleteDocument(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtTests, testId);
-    toast("Test deleted.");
-    loadCbtTests();
-  } catch (err) {
-    console.error(err);
-    if (err.code === 404) {
-      toast("That test was already deleted — refreshing your list.", "error");
-      CBT_TESTS_CACHE = CBT_TESTS_CACHE.filter((t) => t.$id !== testId);
-      loadCbtTests();
-    } else {
-      toast(err.message || "Couldn't delete the test.", "error");
-    }
-  }
-}
-
-async function viewCbtResults(testId) {
-  const test = CBT_TESTS_CACHE.find((t) => t.$id === testId);
-  if (!test) return;
-
-  const panel = document.getElementById("cbt-results-panel");
-  panel.classList.remove("hidden");
-  document.getElementById("cbt-results-title").textContent = `Results — ${test.title}`;
-  document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-4"><div class="skeleton h-6 rounded-lg"></div></td></tr>`;
-
-  try {
-    const { documents: attempts } = await databases.listDocuments(POCKETBASE_CONFIG.databaseId, POCKETBASE_CONFIG.collections.cbtAttempts, [
-      Query.equal("test_id", testId),
-      Query.orderDesc("$createdAt"),
-      Query.limit(200),
-    ]);
-
-    if (attempts.length === 0) {
-      document.getElementById("cbt-results-stats").innerHTML = "";
-      document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-6 text-center text-ink/40 text-sm">No submissions yet.</td></tr>`;
-      return;
-    }
-
-    const avg = (attempts.reduce((sum, a) => sum + (a.score / (a.total_questions || 1)) * 100, 0) / attempts.length).toFixed(0);
-    const highest = Math.max(...attempts.map((a) => (a.score / (a.total_questions || 1)) * 100)).toFixed(0);
-    document.getElementById("cbt-results-stats").innerHTML = `
-      <div><p class="text-ink/50 mb-1">Submissions</p><p class="font-display font-bold text-lg">${attempts.length}</p></div>
-      <div><p class="text-ink/50 mb-1">Class average</p><p class="font-display font-bold text-lg">${avg}%</p></div>
-      <div><p class="text-ink/50 mb-1">Highest</p><p class="font-display font-bold text-lg">${highest}%</p></div>
-    `;
-
-    document.getElementById("cbt-results-table").innerHTML = attempts.map((a) => `
-      <tr class="border-b border-ink/5">
-        <td class="py-2 pr-3">${escapeHtml(a.student_name || a.student_auth_id)}</td>
-        <td class="py-2 pr-3 font-semibold">${a.score}/${a.total_questions}</td>
-        <td class="py-2 pr-3 text-ink/50">${new Date(a.$createdAt).toLocaleString()}</td>
-      </tr>
-    `).join("");
-  } catch (err) {
-    console.error(err);
-    document.getElementById("cbt-results-table").innerHTML = `<tr><td colspan="3" class="py-6 text-center text-red-600 text-sm">Couldn't load results.</td></tr>`;
-  }
-}
-
-document.getElementById("cbt-results-close").addEventListener("click", () => {
-  document.getElementById("cbt-results-panel").classList.add("hidden");
 });
 
 document.getElementById("message-form").addEventListener("submit", async (e) => {

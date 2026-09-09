@@ -80,6 +80,29 @@
       return;
     }
 
-    window.location.href = role === "student" ? "student.html" : "staff.html";
+    // Name + ID checked out. If this account already has a QR
+    // secret (new accounts always do — see pb_hooks/main.pb.js —
+    // and old ones get one the first time their card is
+    // reissued/downloaded), require the scan. Accounts that
+    // predate this feature and have never had a card reissued have
+    // no secret yet, so there's nothing to scan against — let those
+    // through as before, rather than locking people out of their
+    // own portal until IT/admin gets around to reprinting cards.
+    if (!authData.record.qr_secret) {
+      window.location.href = role === "student" ? "student.html" : "staff.html";
+      return;
+    }
+
+    submitBtn.textContent = "Sign in";
+    submitBtn.disabled = false;
+    openQrScanModal({
+      expectedRecordId: authData.record.id,
+      onSuccess: () => {
+        window.location.href = role === "student" ? "student.html" : "staff.html";
+      },
+      onCancel: () => {
+        pb.authStore.clear();
+      },
+    });
   });
 })();

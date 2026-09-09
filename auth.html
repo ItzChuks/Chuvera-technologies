@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Sign in — Chuvera Technologies</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/logo.svg" />
+<link rel="icon" type="image/png" sizes="32x32" href="assets/logo/favicon-32.png" />
+<link rel="icon" href="assets/logo/favicon.ico" />
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -363,7 +367,7 @@ textarea:focus-visible {
   <!-- Left: brand panel -->
   <div class="hidden lg:flex flex-col justify-between bg-forest-900 text-white p-12 relative z-10">
     <a href="index.html" class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-white/10 grid place-items-center font-display font-bold">C</div>
+      <img src="assets/logo/logo.svg" alt="Chuvera Technologies" class="w-10 h-10 rounded-xl object-cover" />
       <span class="font-display font-bold text-lg">Chuvera Technologies</span>
     </a>
     <div>
@@ -412,9 +416,11 @@ textarea:focus-visible {
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.2/dist/pocketbase.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <script src="js/pocketbase-config.js"></script>
   <script src="js/offline.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/qr-auth.js"></script>
   <script src="js/auth.js"></script>
 </body>
 </html>
