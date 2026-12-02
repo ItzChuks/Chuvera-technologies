@@ -12,7 +12,7 @@
    clients pick up the new version instead of a stale cached copy.
    ============================================================ */
 
-const CACHE_NAME = "chuvera-shell-v3";
+const CACHE_NAME = "chuvera-shell-v5";
 
 const SHELL_FILES = [
   "index.html",
@@ -30,6 +30,22 @@ const SHELL_FILES = [
   "js/student.js",
   "js/staff.js",
   "js/admin.js",
+  "css/portal.css",
+  "js/portal.js",
+  "js/finance-pdf.js",
+  "js/student-fees.js",
+  "js/fees-admin.js",
+  "js/ledger.js",
+  "parent-auth.html",
+  "parent.html",
+  "js/parent.js",
+  "js/school-ops.js",
+  "js/attendance.js",
+  "js/student-ops.js",
+  "js/staff-ops.js",
+  "js/admin-ops.js",
+  "js/timetable-admin.js",
+  "js/payroll.js",
 ];
 
 self.addEventListener("install", (event) => {

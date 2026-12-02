@@ -58,14 +58,17 @@ function setActiveTab(tab) {
   document.getElementById(`tab-${tab}`).classList.remove("hidden");
 
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
+  document.querySelectorAll(".bnav-btn").forEach((btn) => btn.classList.toggle("on", btn.dataset.tab === tab));
 
   const titles = {
-    overview: ["Overview", "Your ID card, at a glance"],
+    overview: ["Dashboard", "Your school day at a glance"],
+    fees: ["School Fees", "Your bills, payments and receipts"],
+    timetable: ["Timetable", "Your week and your attendance"],
     subjects: ["My Subjects", "What you're offsetting this session"],
     "report-card": ["Report Card", "Scores by term and session"],
     analytics: ["My Progress", "How you're trending across the session"],
     library: ["Library", "School materials and the free digital library"],
-    messages: ["Messages", "Notices from school, your class and your teachers"],
+    messages: ["Notices", "From your school, your class and your teachers"],
   };
   document.getElementById("page-title").textContent = titles[tab][0];
   document.getElementById("page-subtitle").textContent = titles[tab][1];
@@ -73,6 +76,8 @@ function setActiveTab(tab) {
   if (tab === "report-card") loadScores();
   if (tab === "analytics") loadMyProgress();
   if (tab === "messages") loadMessages();
+  if (tab === "fees" && typeof loadStudentFees === "function") loadStudentFees();
+  if (tab === "timetable" && typeof loadStudentTimetableTab === "function") loadStudentTimetableTab();
   if (tab === "library" && !LIBRARY_LOADED) {
     LIBRARY_LOADED = true;
     loadSchoolMaterials();
@@ -85,6 +90,12 @@ function setActiveTab(tab) {
 document.querySelectorAll("#sidebar-nav .nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => navigateToTab(btn.dataset.tab));
 });
+
+document.querySelectorAll(".bnav-btn, [data-goto]").forEach((btn) => {
+  btn.addEventListener("click", () => navigateToTab(btn.dataset.tab || btn.dataset.goto));
+});
+document.getElementById("bnav-more")?.addEventListener("click", () => setSidebarOpen(true));
+document.getElementById("quick-career")?.addEventListener("click", () => document.getElementById("career-chat-fab")?.click());
 
 document.getElementById("logout-btn").addEventListener("click", () => confirmLogout("index.html"));
 document.getElementById("logout-btn-mobile").addEventListener("click", () => confirmLogout("index.html"));
@@ -108,17 +119,49 @@ function renderProfile(profile) {
 
   animateCount(document.getElementById("p-subject-count"), (profile.subjects || []).length);
 
+  // Sidebar profile chip + dashboard hero + report-sheet header
+  const classLine = `${profile.class_name || "No class yet"}${profile.arm ? " " + profile.arm : ""}`;
+  const sp = document.getElementById("sp-avatar");
+  if (sp) {
+    sp.innerHTML = photoUrl ? `<img src="${photoUrl}" alt="" />` : escapeHtml(initials(profile.full_name || "?"));
+    if (!photoUrl) sp.style.background = avatarColor(profile.$id || profile.full_name || "?");
+  }
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setText("sp-name", profile.full_name || "—");
+  setText("sp-meta", `${classLine} · ${profile.school_id || ""}`);
+  setText("hero-firstname", (profile.full_name || "").split(/\s+/)[0] || "there");
+  setText("hero-greeting", greeting());
+  setText("hero-date", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
+  const t = currentTermInfo();
+  setText("hero-term", `${classLine} · ${t.term}`);
+  setText("top-term", `${t.term} · ${t.session}`);
+  setText("rs-name", profile.full_name || "—");
+  setText("rs-id", profile.school_id || "—");
+  setText("rs-class", classLine);
+
+  const SUBJECT_COLORS = ["#2451c9", "#157a4a", "#b54708", "#6d3fc0", "#0e7490", "#b42318", "#9a6a12", "#be185d", "#4d7c0f", "#1d4ed8"];
   const subjects = profile.subjects || [];
   const subjectsEl = document.getElementById("p-subjects");
   subjectsEl.innerHTML = subjects.length
-    ? subjects.map((s, i) => `
-        <div class="subject-row" style="--i:${i}">
-          <span class="subject-num">${String(i + 1).padStart(2, "0")}</span>
-          <span class="subject-name">${escapeHtml(s)}</span>
-          <span class="subject-arrow" aria-hidden="true">→</span>
-        </div>
-      `).join("")
-    : `<p class="text-sm text-ink/40">No subjects assigned yet.</p>`;
+    ? subjects.map((s, i) => {
+        const color = SUBJECT_COLORS[i % SUBJECT_COLORS.length];
+        const abbr = s.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || s.slice(0, 2).toUpperCase();
+        return `
+        <div class="subject-card" style="--i:${i};--sc:${color}">
+          <div class="flex items-start justify-between">
+            <span class="sc-badge">${escapeHtml(abbr)}</span>
+            <span class="font-idmono text-[11px] text-ink/30">${String(i + 1).padStart(2, "0")}</span>
+          </div>
+          <p class="sc-name">${escapeHtml(s)}</p>
+          <p class="sc-meta">${escapeHtml(classLine)}</p>
+        </div>`;
+      }).join("")
+    : `<div class="empty col-span-full">${iconSvg("book")}No subjects assigned yet — your class teacher will add them.</div>`;
+}
+
+function gradeClass(grade) {
+  const g = String(grade || "").trim().charAt(0).toUpperCase();
+  return g ? `grade-${g}` : "pill-gray";
 }
 
 async function loadScores() {
@@ -160,24 +203,26 @@ function renderScoresTable(data, cachedAt) {
   CURRENT_REPORT_SCORES = data;
 
   if (data.length === 0) {
-    table.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-ink/40 text-sm">No scores published for ${term} yet.</td></tr>`;
+    table.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-ink/40 text-sm">No scores published for ${term} yet.</td></tr>`;
     document.getElementById("report-remarks").classList.add("hidden");
+    updateReportSummary([], term);
     return;
   }
 
   const cacheNote = cachedAt ? `<tr><td colspan="7" class="pb-2 text-xs text-amber-700">Showing scores saved ${cacheAgeLabel(cachedAt)} — reconnect to refresh.</td></tr>` : "";
 
   table.innerHTML = cacheNote + data.map((r) => `
-      <tr class="border-b border-ink/5">
-        <td class="py-2.5 pr-3 font-medium">${r.subject}</td>
-        <td class="py-2.5 pr-3">${r.ca1 ?? "—"}</td>
-        <td class="py-2.5 pr-3">${r.ca2 ?? "—"}</td>
-        <td class="py-2.5 pr-3">${r.exam ?? "—"}</td>
-        <td class="py-2.5 pr-3 font-semibold">${r.total ?? "—"}</td>
-        <td class="py-2.5 pr-3"><span class="pill pill-green">${r.grade ?? "—"}</span></td>
-        <td class="py-2.5 pr-3">${r.position ?? "—"}</td>
+      <tr>
+        <td class="font-medium">${escapeHtml(r.subject || "")}</td>
+        <td class="num">${r.ca1 ?? "—"}</td>
+        <td class="num">${r.ca2 ?? "—"}</td>
+        <td class="num">${r.exam ?? "—"}</td>
+        <td class="num font-semibold">${r.total ?? "—"}</td>
+        <td><span class="pill ${gradeClass(r.grade)}">${escapeHtml(String(r.grade ?? "—"))}</span></td>
+        <td class="num">${r.position ?? "—"}</td>
       </tr>
     `).join("");
+  updateReportSummary(data, term);
 
   const remarkDoc = data.find((r) => r.teacher_remark || r.admin_remark);
   const remarksEl = document.getElementById("report-remarks");
@@ -190,6 +235,42 @@ function renderScoresTable(data, cachedAt) {
   } else {
     remarksEl.classList.add("hidden");
   }
+}
+
+/** Fills the report-sheet header, the dashboard "Recent results"
+ * card and the hero's term-average tile from the loaded scores. */
+function updateReportSummary(data, term) {
+  const session = document.getElementById("session-input").value.trim() || currentTermInfo().session;
+  const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setText("rs-term", term);
+  setText("rs-session", session);
+  const totals = data.map((r) => Number(r.total)).filter((n) => !isNaN(n));
+  const avg = totals.length ? (totals.reduce((a, b) => a + b, 0) / totals.length).toFixed(1) : "—";
+  setText("rs-avg", avg);
+  setText("ov-average", avg);
+  setText("ov-results-sub", term);
+
+  const box = document.getElementById("ov-results");
+  if (!box) return;
+  if (!data.length) {
+    box.innerHTML = `<div class="empty">${iconSvg("award")}No results for ${escapeHtml(term)} yet.</div>`;
+    return;
+  }
+  box.innerHTML = [...data]
+    .sort((a, b) => (Number(b.total) || 0) - (Number(a.total) || 0))
+    .slice(0, 5)
+    .map((r) => {
+      const pct = Math.max(0, Math.min(100, Number(r.total) || 0));
+      return `
+        <div>
+          <div class="flex items-center justify-between text-sm mb-1.5">
+            <span class="font-medium truncate pr-3">${escapeHtml(r.subject || "")}</span>
+            <span class="flex items-center gap-2 shrink-0"><b class="tabular">${r.total ?? "—"}</b><span class="pill ${gradeClass(r.grade)}">${escapeHtml(String(r.grade ?? ""))}</span></span>
+          </div>
+          <div class="bar"><i style="width:${pct}%"></i></div>
+        </div>`;
+    })
+    .join("");
 }
 
 document.getElementById("term-select").addEventListener("change", loadScores);
@@ -279,17 +360,17 @@ async function loadMyProgress() {
   const bestSubjectRow = data.reduce((best, r) => ((Number(r.total) || 0) > (Number(best?.total) || -1) ? r : best), null);
 
   document.getElementById("progress-stats").innerHTML = `
-    <div><p class="text-ink/50 mb-1">${latestTerm} average</p><p class="font-display font-bold text-lg">${latestAvg}</p></div>
-    <div><p class="text-ink/50 mb-1">Trend</p><p class="font-display font-bold text-lg">${trendLabel}</p></div>
-    <div><p class="text-ink/50 mb-1">Best subject</p><p class="font-display font-bold text-lg">${bestSubjectRow ? bestSubjectRow.subject : "—"}</p></div>
-    ${cachedAt ? `<div class="sm:col-span-3 text-xs text-amber-700">Showing progress saved ${cacheAgeLabel(cachedAt)} — reconnect to refresh.</div>` : ""}
+    <div class="stat"><p class="stat-label">${latestTerm} average</p><p class="stat-value">${latestAvg}</p></div>
+    <div class="stat"><p class="stat-label">Trend</p><p class="stat-value !text-base !mt-2">${trendLabel}</p></div>
+    <div class="stat"><p class="stat-label">Best subject</p><p class="stat-value !text-base !mt-2">${bestSubjectRow ? escapeHtml(bestSubjectRow.subject) : "—"}</p></div>
+    ${cachedAt ? `<div class="col-span-full text-xs text-amber-700">Showing progress saved ${cacheAgeLabel(cachedAt)} — reconnect to refresh.</div>` : ""}
   `;
 }
 
 document.getElementById("report-pdf-btn")?.addEventListener("click", () => {
   const term = document.getElementById("term-select").value;
   const session = document.getElementById("session-input").value.trim();
-  downloadReportCardPdf(PROFILE, CURRENT_REPORT_SCORES, { term, session });
+  downloadReportCardPdf(PROFILE, CURRENT_REPORT_SCORES, { term, session, attendance: typeof STUDENT_ATTENDANCE !== "undefined" ? attendanceSummary(STUDENT_ATTENDANCE) : null });
 });
 
 const MESSAGE_TRUNCATE_LENGTH = 140;
@@ -369,6 +450,7 @@ async function loadMessages() {
 
     MESSAGES_CACHE = all;
     renderMessagesList(all);
+    renderOverviewNotices(all);
     updateUnreadUI(all);
   } catch (err) {
     console.error(err);
@@ -402,6 +484,35 @@ function renderMessagesList(all) {
   }).join("") || `<p class="text-sm text-ink/40">No messages yet.</p>`;
 }
 
+function renderOverviewNotices(all) {
+  const box = document.getElementById("ov-notices");
+  if (!box) return;
+  const readIds = getReadMessageIds();
+  if (!all.length) {
+    box.innerHTML = `<div class="empty">${iconSvg("bell")}No notices yet.</div>`;
+    return;
+  }
+  box.innerHTML = all.slice(0, 4).map((m, i) => {
+    const unread = !readIds.has(m.id);
+    const sender = m.from_name || (m.scope === "school" ? "School administration" : m.scope === "class" ? "Class teacher" : "Your teacher");
+    return `
+      <button type="button" class="w-full text-left flex gap-3 p-3 rounded-xl border border-ink/10 hover:border-forest-600/40 transition" data-ov-msg="${i}">
+        <span class="w-9 h-9 rounded-lg grid place-items-center shrink-0 ${m.scope === "student" ? "bg-mint-100 text-forest-700" : "bg-ink/5 text-ink/50"}">${iconSvg(m.scope === "student" ? "user" : m.scope === "class" ? "users" : "bell")}</span>
+        <span class="min-w-0 flex-1">
+          <span class="flex items-center justify-between gap-2"><span class="text-sm font-semibold truncate">${unread ? '<span class="inline-block w-2 h-2 rounded-full bg-red-500 mr-1.5 align-middle"></span>' : ""}${escapeHtml(sender)}</span><span class="text-[11px] text-ink/40 shrink-0">${new Date(m.$createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></span>
+          <span class="block text-[13px] text-ink/60 truncate">${escapeHtml(m.content || "")}</span>
+        </span>
+      </button>`;
+  }).join("");
+}
+
+document.getElementById("ov-notices")?.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ov-msg]");
+  if (!b) return;
+  const msg = MESSAGES_CACHE[Number(b.dataset.ovMsg)];
+  if (msg) openMessageModal(msg);
+});
+
 document.getElementById("messages-list").addEventListener("click", (e) => {
   const card = e.target.closest("[data-msg-index]");
   if (!card) return;
@@ -427,6 +538,7 @@ function openMessageModal(msg) {
   // Re-render (from the in-memory cache, no network call) so the
   // dot/highlight for this message clears immediately.
   renderMessagesList(MESSAGES_CACHE);
+  renderOverviewNotices(MESSAGES_CACHE);
 }
 
 function closeMessageModal() {
@@ -912,9 +1024,12 @@ function enableBadgeTilt() {
   // the field name explicit at call sites.
   PROFILE = { ...session.profile, $id: session.profile.$id };
   renderProfile(PROFILE);
+  const cur = currentTermInfo();
+  document.getElementById("term-select").value = cur.term;
+  if (!document.getElementById("session-input").value) document.getElementById("session-input").value = cur.session;
   initTabRouter("overview");
   enableBadgeTilt();
-  await Promise.all([loadScores(), loadMessages()]);
+  await Promise.all([loadScores(), loadMessages(), typeof loadStudentFees === "function" ? loadStudentFees() : null]);
 
   // Live updates: if an admin edits this student's class, arm,
   // department, or subjects (or a class-wide edit cascades a subject

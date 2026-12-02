@@ -695,158 +695,258 @@ textarea:focus-visible {
 }
 
 </style>
+<link rel="stylesheet" href="css/portal.css" />
 </head>
-<body class="font-body bg-mint-50 text-ink">
+<body class="font-body text-ink has-bottom-nav">
 
-<div class="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+<div class="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
 
-  <!-- Backdrop shown behind the drawer on small screens -->
   <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden" aria-hidden="true"></div>
 
-  <!-- Sidebar: static column on desktop, slide-in drawer on mobile -->
-  <aside id="app-sidebar" class="flex flex-col bg-forest-900 text-white p-6 fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
-    <div class="flex items-center justify-between gap-3 mb-10">
-      <div class="flex items-center gap-3">
-        <img src="assets/logo/logo.svg" alt="Chuvera Technologies" class="w-9 h-9 rounded-lg object-cover" />
-        <span class="font-display font-bold">Chuvera Technologies</span>
+  <!-- Sidebar -->
+  <aside id="app-sidebar" class="flex flex-col text-white fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/logo/logo.svg" alt="" class="w-8 h-8 rounded-lg object-cover" />
+        <div class="leading-tight">
+          <p class="font-display font-bold text-[15px]">Chuvera</p>
+          <p class="text-[10.5px] text-white/45 font-idmono tracking-widest uppercase">Student Portal</p>
+        </div>
       </div>
       <button id="sidebar-close-btn" type="button" class="lg:hidden text-white/50 hover:text-white text-xl leading-none" aria-label="Close menu">✕</button>
     </div>
-    <nav class="flex flex-col gap-1 text-sm" id="sidebar-nav">
+
+    <div class="sidebar-profile">
+      <div class="sp-avatar" id="sp-avatar">—</div>
+      <div class="min-w-0">
+        <p class="font-semibold text-sm truncate" id="sp-name">—</p>
+        <p class="text-[11.5px] text-white/55 truncate" id="sp-meta">—</p>
+      </div>
+    </div>
+
+    <nav class="flex flex-col gap-0.5" id="sidebar-nav">
       <div class="nav-indicator" id="sidebar-indicator" aria-hidden="true"></div>
-      <button type="button" data-tab="overview" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Overview</button>
-      <button type="button" data-tab="subjects" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">My Subjects</button>
-      <button type="button" data-tab="report-card" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Report Card</button>
-      <button type="button" data-tab="analytics" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">My Progress</button>
-      <a href="cbt-student.html" class="block px-3 py-2.5 rounded-lg font-medium text-white/60 hover:text-white hover:bg-white/10 transition">Tests</a>
-      <button type="button" data-tab="library" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Library</button>
-      <button type="button" data-tab="messages" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium flex items-center justify-between gap-2">
-        <span>Messages</span>
+      <p class="nav-section">My school day</p>
+      <button type="button" data-tab="overview" class="nav-btn"><i data-icon="home"></i><span>Dashboard</span></button>
+      <button type="button" data-tab="timetable" class="nav-btn"><i data-icon="calendar"></i><span>Timetable</span></button>
+      <button type="button" data-tab="subjects" class="nav-btn"><i data-icon="book"></i><span>My Subjects</span></button>
+      <a href="cbt-student.html" class="nav-link"><i data-icon="test"></i><span>Tests &amp; Exams</span></a>
+      <button type="button" data-tab="library" class="nav-btn"><i data-icon="library"></i><span>Library</span></button>
+      <p class="nav-section">Results</p>
+      <button type="button" data-tab="report-card" class="nav-btn"><i data-icon="award"></i><span>Report Card</span></button>
+      <button type="button" data-tab="analytics" class="nav-btn"><i data-icon="trend"></i><span>My Progress</span></button>
+      <p class="nav-section">Account</p>
+      <button type="button" data-tab="fees" class="nav-btn"><i data-icon="wallet"></i><span>School Fees</span>
+        <span id="fees-due-badge" class="hidden h-5 px-1.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold grid place-items-center leading-none">DUE</span>
+      </button>
+      <button type="button" data-tab="messages" class="nav-btn"><i data-icon="bell"></i><span>Notices</span>
         <span id="messages-unread-badge" class="hidden min-w-[1.25rem] h-5 px-1.5 rounded-full bg-red-500 text-white text-[11px] font-bold grid place-items-center leading-none">0</span>
       </button>
     </nav>
-    <div class="mt-auto pt-6 border-t border-white/10">
-      <button id="logout-btn" class="text-sm text-white/60 hover:text-white">Sign out →</button>
+    <div class="mt-auto pt-5 border-t border-white/10">
+      <button id="logout-btn" class="flex items-center gap-2 text-sm text-white/60 hover:text-white px-2"><i data-icon="logout"></i> Sign out</button>
     </div>
   </aside>
 
-  <div class="flex flex-col min-h-screen">
-    <!-- Topbar (hamburger + title) -->
-    <header class="flex items-center justify-between gap-3 px-5 sm:px-8 py-4 bg-white border-b border-ink/10 sticky top-0 z-20">
+  <div class="flex flex-col min-h-screen min-w-0">
+    <header class="flex items-center justify-between gap-3 px-5 sm:px-8 py-3.5 bg-white border-b border-ink/10 sticky top-0 z-20">
       <div class="flex items-center gap-3 min-w-0">
-        <button id="sidebar-open-btn" type="button" class="lg:hidden shrink-0 w-10 h-10 grid place-items-center rounded-xl border border-ink/10 text-ink/70 hover:text-forest-700 hover:border-forest-600/40 transition" aria-label="Open menu" aria-expanded="false" aria-controls="app-sidebar">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 4.5H16M2 9H16M2 13.5H16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-        </button>
+        <button id="sidebar-open-btn" type="button" class="lg:hidden shrink-0 w-10 h-10 grid place-items-center rounded-xl border border-ink/10 text-ink/70" aria-label="Open menu" aria-expanded="false" aria-controls="app-sidebar"><i data-icon="menu"></i></button>
         <div class="min-w-0">
-        <h1 class="font-display font-bold text-lg truncate" id="page-title">Overview</h1>
-        <p class="text-xs text-ink/50" id="page-subtitle">Your ID card, at a glance</p>
+          <h1 class="font-display font-bold text-lg truncate" id="page-title">Dashboard</h1>
+          <p class="text-xs text-ink/50 truncate" id="page-subtitle">Your school day at a glance</p>
         </div>
       </div>
-      <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      <div class="flex items-center gap-2">
+        <span class="top-chip hidden sm:inline-flex"><span class="dot"></span><span id="top-term">—</span></span>
+        <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      </div>
     </header>
 
-    <main class="flex-1 p-5 sm:p-8 max-w-5xl w-full mx-auto">
+    <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
 
-      <!-- OVERVIEW -->
-      <section id="tab-overview" class="tab-section">
-        <div class="grid md:grid-cols-[1fr_1.3fr] gap-6">
-          <div class="id-badge">
-            <div class="id-badge-shine" aria-hidden="true"></div>
-            <div class="flex items-start justify-between">
-              <p class="font-idmono text-[11px] uppercase tracking-widest text-white/60 mt-3">Chuvera Technologies · ID Card</p>
-              <div id="p-photo-wrap" class="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-white/70 shadow-lg mt-1"></div>
-            </div>
-            <h2 class="font-display text-2xl font-bold mt-3" id="p-name">—</h2>
-            <p class="text-white/70 text-sm mb-6" id="p-meta">—</p>
-            <div class="flex items-end justify-between">
-              <div>
-                <p class="text-[11px] uppercase tracking-widest text-white/50 mb-1">Student ID</p>
-                <p class="id-code" id="p-id">—</p>
+      <!-- DASHBOARD -->
+      <section id="tab-overview" class="tab-section space-y-6">
+        <div class="grid lg:grid-cols-[1.55fr_1fr] gap-6">
+          <div class="hero-student">
+            <div class="hero-pattern"></div>
+            <div class="relative z-10">
+              <div class="flex flex-wrap gap-2 mb-4">
+                <span class="hero-chip"><i data-icon="calendar"></i><span id="hero-date">—</span></span>
+                <span class="hero-chip" id="hero-term">—</span>
+              </div>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold leading-tight"><span id="hero-greeting">Hello</span>, <span id="hero-firstname">—</span></h2>
+              <p class="text-white/75 text-sm mt-1.5 max-w-md">Here's what's happening with your classes today. Keep it up — every test and assignment counts.</p>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                  <p class="text-[11px] text-white/60">Subjects</p>
+                  <p class="font-display text-xl font-bold mt-0.5" id="p-subject-count">—</p>
+                </div>
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                  <p class="text-[11px] text-white/60">Term average</p>
+                  <p class="font-display text-xl font-bold mt-0.5" id="ov-average">—</p>
+                </div>
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                  <p class="text-[11px] text-white/60">Attendance</p>
+                  <p class="font-display text-xl font-bold mt-0.5" id="ov-attendance">—</p>
+                  <span id="p-message-count" class="hidden"></span>
+                </div>
+                <div class="rounded-xl bg-white/10 border border-white/15 p-3">
+                  <p class="text-[11px] text-white/60">Fees balance</p>
+                  <p class="font-display text-xl font-bold mt-0.5" id="ov-fee-balance">—</p>
+                </div>
               </div>
             </div>
           </div>
-          <div class="bg-white rounded-2xl border border-ink/10 p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="font-display font-bold">Guardian</h2>
-              <button type="button" id="download-id-btn" class="inline-flex items-center gap-1.5 bg-forest-800 text-white text-xs font-semibold px-3 py-2 rounded-lg lift">🪪 Download ID card</button>
-            </div>
-            <p class="text-sm text-ink/60">Guardian on file: <span id="p-guardian" class="text-ink font-medium">—</span></p>
-            <div class="mt-6 pt-6 border-t border-ink/10 grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <p class="text-ink/50 mb-1">Subjects</p>
-                <p class="font-display text-xl font-bold" id="p-subject-count">—</p>
+
+          <!-- ID card -->
+          <div class="flex flex-col gap-3">
+            <div class="id-badge flex-1">
+              <div class="id-badge-shine" aria-hidden="true"></div>
+              <div class="flex items-start justify-between">
+                <p class="font-idmono text-[11px] uppercase tracking-widest text-white/60 mt-3">Student ID Card</p>
+                <div id="p-photo-wrap" class="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border-2 border-white/70 shadow-lg mt-1"></div>
               </div>
-              <div>
-                <p class="text-ink/50 mb-1">Unread messages</p>
-                <p class="font-display text-xl font-bold" id="p-message-count">—</p>
+              <h2 class="font-display text-xl font-bold mt-2" id="p-name">—</h2>
+              <p class="text-white/70 text-sm mb-5" id="p-meta">—</p>
+              <div class="flex items-end justify-between gap-3">
+                <div>
+                  <p class="text-[10.5px] uppercase tracking-widest text-white/50 mb-1">Student ID</p>
+                  <p class="id-code" id="p-id">—</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-[10.5px] uppercase tracking-widest text-white/50 mb-1">Guardian</p>
+                  <p class="text-sm font-medium truncate max-w-[9rem]" id="p-guardian">—</p>
+                </div>
               </div>
             </div>
+            <button type="button" id="download-id-btn" class="btn btn-ghost w-full"><i data-icon="card"></i> Download my ID card</button>
           </div>
         </div>
+
+        <div>
+          <div class="card-head mb-3"><div><p class="card-title">Quick actions</p></div></div>
+          <div class="quick-grid">
+            <a href="cbt-student.html" class="quick"><span class="q-ico" style="background:#e8eefc;color:#2451c9"><i data-icon="test"></i></span><span class="q-title">Take a test</span><span class="q-sub">CBT &amp; exams</span></a>
+            <button type="button" data-goto="report-card" class="quick"><span class="q-ico" style="background:#e6f4ec;color:#157a4a"><i data-icon="award"></i></span><span class="q-title">Report card</span><span class="q-sub">Term results</span></button>
+            <button type="button" data-goto="subjects" class="quick"><span class="q-ico" style="background:#fdf2e0;color:#9a6a12"><i data-icon="book"></i></span><span class="q-title">My subjects</span><span class="q-sub">This session</span></button>
+            <button type="button" data-goto="library" class="quick"><span class="q-ico" style="background:#f1e9fb;color:#6d3fc0"><i data-icon="library"></i></span><span class="q-title">Library</span><span class="q-sub">Notes &amp; books</span></button>
+            <button type="button" data-goto="fees" class="quick"><span class="q-ico" style="background:#e2f5f1;color:#157a6b"><i data-icon="wallet"></i></span><span class="q-title">School fees</span><span class="q-sub">Bills &amp; receipts</span></button>
+            <button type="button" id="quick-career" class="quick"><span class="q-ico" style="background:#fdecec;color:#b42318"><i data-icon="compass"></i></span><span class="q-title">Career guide</span><span class="q-sub">Ask anything</span></button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">Today's classes</p><p class="card-sub" id="ov-today-sub">—</p></div><button type="button" data-goto="timetable" class="btn btn-ghost btn-sm">Full week</button></div>
+            <div id="ov-today"><div class="skeleton h-14 rounded-xl"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">Coming up</p><p class="card-sub">School calendar</p></div></div>
+            <div id="ov-events"><div class="skeleton h-14 rounded-xl"></div></div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head">
+              <div><p class="card-title">Latest notices</p><p class="card-sub">From your school, class and teachers</p></div>
+              <button type="button" data-goto="messages" class="btn btn-ghost btn-sm">View all</button>
+            </div>
+            <div id="ov-notices" class="space-y-2.5"><div class="skeleton h-14 rounded-xl"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head">
+              <div><p class="card-title">Recent results</p><p class="card-sub" id="ov-results-sub">Current term</p></div>
+              <button type="button" data-goto="report-card" class="btn btn-ghost btn-sm">Full report</button>
+            </div>
+            <div id="ov-results" class="space-y-3"><div class="skeleton h-14 rounded-xl"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TIMETABLE -->
+      <section id="tab-timetable" class="tab-section hidden space-y-6">
+        <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">My week</p><p class="card-sub" id="tt-sub">—</p></div></div><div id="tt-week"><div class="skeleton h-40 rounded-xl"></div></div></div>
+        <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">My attendance this term</p><p class="card-sub" id="att-sub">—</p></div></div><div id="att-me"></div></div>
       </section>
 
       <!-- MY SUBJECTS -->
       <section id="tab-subjects" class="tab-section hidden">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6">
-          <div class="mb-5">
-            <h2 class="font-display font-bold">My subjects</h2>
-            <p class="text-xs text-ink/40 mt-1">Everything you're offsetting this session, in order</p>
-          </div>
-          <div id="p-subjects" class="subject-timeline"></div>
+        <div class="card-head">
+          <div><p class="card-title">Subjects you're offering</p><p class="card-sub">Assigned by your school for this session</p></div>
         </div>
+        <div id="p-subjects" class="subject-grid"></div>
       </section>
 
       <!-- REPORT CARD -->
-      <section id="tab-report-card" class="tab-section hidden">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6">
-          <div class="flex items-center justify-between mb-5 flex-wrap gap-3">
-            <h2 class="font-display font-bold">Report card</h2>
-            <div class="flex gap-2 flex-wrap">
-              <select id="term-select" class="px-3 py-1.5 rounded-lg border border-ink/10 text-sm outline-none focus:border-forest-600">
-                <option>First Term</option><option>Second Term</option><option>Third Term</option>
-              </select>
-              <input id="session-input" placeholder="2025/2026" class="px-3 py-1.5 rounded-lg border border-ink/10 text-sm outline-none focus:border-forest-600 w-28" />
-              <button type="button" id="report-pdf-btn" class="px-3 py-1.5 rounded-lg bg-forest-800 text-white text-sm font-medium lift">Download PDF</button>
+      <section id="tab-report-card" class="tab-section hidden space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-3 no-print">
+          <div class="flex gap-2 flex-wrap items-center">
+            <select id="term-select" class="sel !w-auto">
+              <option>First Term</option><option>Second Term</option><option>Third Term</option>
+            </select>
+            <input id="session-input" placeholder="2025/2026" class="inp !w-32" />
+          </div>
+          <button type="button" id="report-pdf-btn" class="btn btn-primary"><i data-icon="download"></i> Download PDF</button>
+        </div>
+
+        <div class="report-sheet">
+          <div class="rs-head">
+            <div class="rs-crest"><img src="assets/logo/logo.svg" alt="" class="w-full h-full object-cover" /></div>
+            <div class="min-w-0 flex-1">
+              <p class="font-display font-bold text-lg leading-tight">Chuvera Technologies</p>
+              <p class="eyebrow mt-1">Student terminal report</p>
+            </div>
+            <div class="text-right hidden sm:block">
+              <p class="eyebrow">Average</p>
+              <p class="font-display font-bold text-2xl" id="rs-avg">—</p>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-ink/50 border-b border-ink/10">
-                  <th class="py-2 pr-3">Subject</th>
-                  <th class="py-2 pr-3">CA1</th>
-                  <th class="py-2 pr-3">CA2</th>
-                  <th class="py-2 pr-3">Exam</th>
-                  <th class="py-2 pr-3">Total</th>
-                  <th class="py-2 pr-3">Grade</th>
-                  <th class="py-2 pr-3">Position</th>
-                </tr>
-              </thead>
-              <tbody id="scores-table"></tbody>
-            </table>
+          <div class="rs-info">
+            <div><span>Student</span><b id="rs-name">—</b></div>
+            <div><span>Student ID</span><b id="rs-id" class="font-idmono">—</b></div>
+            <div><span>Class</span><b id="rs-class">—</b></div>
+            <div><span>Term</span><b id="rs-term">—</b></div>
+            <div><span>Session</span><b id="rs-session">—</b></div>
+            <div><span>Attendance (term)</span><b id="rs-attendance">—</b></div>
           </div>
-          <div id="report-remarks" class="mt-6 pt-6 border-t border-ink/10 hidden grid sm:grid-cols-2 gap-4 text-sm"></div>
+          <div class="rs-body">
+            <div class="overflow-x-auto">
+              <table class="tbl">
+                <thead>
+                  <tr>
+                    <th>Subject</th><th class="num">CA1</th><th class="num">CA2</th><th class="num">Exam</th><th class="num">Total</th><th>Grade</th><th class="num">Position</th>
+                  </tr>
+                </thead>
+                <tbody id="scores-table"></tbody>
+              </table>
+            </div>
+            <div id="report-remarks" class="mt-5 pt-5 border-t border-ink/10 hidden grid sm:grid-cols-2 gap-4 text-sm"></div>
+            <div class="mt-5 pt-4 border-t border-dashed border-ink/15 grade-key">
+              <span><b>A1</b> 75–100</span><span><b>B2</b> 70–74</span><span><b>B3</b> 65–69</span><span><b>C4</b> 60–64</span><span><b>C5</b> 55–59</span><span><b>C6</b> 50–54</span><span><b>D7</b> 45–49</span><span><b>E8</b> 40–44</span><span><b>F9</b> 0–39</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- ANALYTICS / MY PROGRESS -->
+      <!-- MY PROGRESS -->
       <section id="tab-analytics" class="tab-section hidden">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6">
-          <h2 class="font-display font-bold mb-1">Your score trend</h2>
-          <p class="text-sm text-ink/50 mb-5">Total score per subject, term by term this session</p>
-          <div id="progress-empty" class="hidden py-10 text-center text-ink/40 text-sm">No scores published yet — check back once your teachers publish results.</div>
+        <div class="bg-white rounded-2xl border p-5 sm:p-6">
+          <div class="card-head"><div><p class="card-title">Your score trend</p><p class="card-sub">Total score per subject, term by term this session</p></div></div>
+          <div id="progress-empty" class="hidden empty"><i data-icon="chart"></i>No scores published yet — check back once your teachers publish results.</div>
           <div id="progress-content" class="hidden">
+            <div id="progress-stats" class="stat-grid mb-6"></div>
             <div class="h-72"><canvas id="chart-my-trend"></canvas></div>
-            <div id="progress-stats" class="grid sm:grid-cols-3 gap-4 mt-6 pt-6 border-t border-ink/10 text-sm"></div>
           </div>
         </div>
       </section>
 
       <!-- LIBRARY -->
       <section id="tab-library" class="tab-section hidden">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6 mb-6">
+        <div class="bg-white rounded-2xl border p-5 mb-6">
           <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
-            <h2 class="font-display font-bold">Library</h2>
+            <div><p class="card-title">Find something to read</p><p class="card-sub">Teacher notes plus millions of free books</p></div>
             <div class="flex gap-2 flex-wrap">
               <button type="button" data-scope="all" class="lib-scope-btn mnav-btn active px-3 py-1.5 rounded-full text-sm font-medium">All</button>
               <button type="button" data-scope="school" class="lib-scope-btn mnav-btn px-3 py-1.5 rounded-full text-sm font-medium">School Materials</button>
@@ -854,20 +954,19 @@ textarea:focus-visible {
             </div>
           </div>
           <div class="flex gap-2">
-            <input id="lib-search-input" placeholder="Search books, notes, subjects..." class="flex-1 px-3.5 py-2.5 rounded-lg border border-ink/10 outline-none focus:border-forest-600" />
-            <button id="lib-search-btn" class="bg-forest-800 text-white font-display font-semibold px-5 rounded-xl lift">Search</button>
+            <input id="lib-search-input" placeholder="Search books, notes, subjects..." class="inp flex-1" />
+            <button id="lib-search-btn" class="btn btn-primary"><i data-icon="search"></i> Search</button>
           </div>
-          <p class="text-xs text-ink/40 mt-2">"School Materials" searches what your teachers and admin have uploaded. "Digital Library" searches millions of free books from Google Books and Open Library, and keeps loading more as you scroll — opening right inside Chuvera, no other site needed.</p>
         </div>
 
         <div id="lib-school-section" class="mb-6">
-          <h3 class="font-display font-semibold mb-3 text-sm text-ink/60 uppercase tracking-wide">School materials</h3>
+          <p class="eyebrow mb-3">School materials</p>
           <div id="lib-school-list" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
 
         <div id="lib-digital-section">
           <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
-            <h3 class="font-display font-semibold text-sm text-ink/60 uppercase tracking-wide">Digital library</h3>
+            <p class="eyebrow">Digital library</p>
             <span id="lib-digital-count" class="text-xs text-ink/40"></span>
           </div>
           <div id="lib-digital-list" class="grid sm:grid-cols-2 gap-3"></div>
@@ -880,24 +979,57 @@ textarea:focus-visible {
         </div>
       </section>
 
-      <!-- MESSAGES -->
+      <!-- SCHOOL FEES -->
+      <section id="tab-fees" class="tab-section hidden space-y-6">
+        <div class="stat-grid">
+          <div class="stat"><p class="stat-label"><i data-icon="receipt"></i> Total billed</p><p class="stat-value" id="fee-stat-billed">—</p><p class="stat-foot">All terms on record</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="check"></i> Paid</p><p class="stat-value" id="fee-stat-paid">—</p><p class="stat-foot" id="fee-stat-paid-foot">&nbsp;</p></div>
+          <div class="stat accent"><p class="stat-label"><i data-icon="wallet"></i> Outstanding</p><p class="stat-value" id="fee-stat-balance">—</p><p class="stat-foot" id="fee-stat-balance-foot">&nbsp;</p></div>
+        </div>
+
+        <div class="grid lg:grid-cols-[1.4fr_1fr] gap-6">
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">My bills</p><p class="card-sub">Each term's invoice and how much is left</p></div></div>
+            <div id="fee-invoices"><div class="skeleton h-24 rounded-xl"></div></div>
+          </div>
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl border p-5">
+              <div class="card-head"><div><p class="card-title">Payment history</p><p class="card-sub">Tap a receipt to download it</p></div></div>
+              <div id="fee-payments" class="space-y-2"><div class="skeleton h-12 rounded-xl"></div></div>
+            </div>
+            <div class="rounded-2xl p-5 border border-dashed border-ink/15 bg-white/60 text-sm text-ink/70">
+              <p class="font-semibold text-ink mb-1 flex items-center gap-2"><i data-icon="bank"></i> How to pay</p>
+              <p>Tap <b>Pay online</b> on a bill to pay by card, transfer or USSD through Paystack — the receipt appears here straight away. You can also pay at the bursary using your <b>Student ID</b> as the reference.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTICES -->
       <section id="tab-messages" class="tab-section hidden">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6">
-          <div class="flex items-center justify-between mb-4 gap-3">
-            <h2 class="font-display font-bold">Messages</h2>
-            <p id="messages-unread-summary" class="text-xs text-ink/40"></p>
+        <div class="bg-white rounded-2xl border p-5 sm:p-6">
+          <div class="card-head">
+            <div><p class="card-title">Notice board</p><p class="card-sub" id="messages-unread-summary"></p></div>
           </div>
           <div id="messages-list" class="space-y-3"></div>
         </div>
       </section>
 
-      <p class="text-center text-xs text-ink/30 py-6">Software built by Chuvera</p>
-
+      <p class="text-center text-xs text-ink/30 py-6">Chuvera Technologies · Student Portal</p>
     </main>
   </div>
 </div>
 
-<!-- IN-SITE BOOK READER — opens digital library books inside Chuvera instead of leaving the site -->
+<!-- Mobile bottom tab bar -->
+<nav class="bottom-nav" aria-label="Quick navigation">
+  <button type="button" class="bnav-btn" data-tab="overview"><i data-icon="home"></i>Home</button>
+  <button type="button" class="bnav-btn" data-tab="report-card"><i data-icon="award"></i>Results</button>
+  <a href="cbt-student.html"><i data-icon="test"></i>Tests</a>
+  <button type="button" class="bnav-btn" data-tab="fees"><i data-icon="wallet"></i>Fees</button>
+  <button type="button" id="bnav-more"><i data-icon="grid"></i>More</button>
+</nav>
+
+<!-- IN-SITE BOOK READER -->
 <div id="book-reader-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-3 sm:p-6 reader-backdrop">
   <div class="bg-white rounded-2xl w-full max-w-3xl h-[85vh] relative flex flex-col overflow-hidden reader-panel">
     <div class="flex items-center justify-between gap-3 p-4 border-b border-ink/10 shrink-0">
@@ -911,8 +1043,7 @@ textarea:focus-visible {
   </div>
 </div>
 
-<!-- Message detail modal — opened by clicking any message card for a
-     bigger, easier-to-read view of the full text. -->
+<!-- Message detail modal -->
 <div id="message-modal" class="fixed inset-0 bg-ink/60 hidden items-center justify-center p-4 sm:p-6 z-[60]">
   <div class="bg-white rounded-2xl w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 sm:p-6">
     <div class="flex items-start justify-between gap-3 mb-4">
@@ -927,9 +1058,7 @@ textarea:focus-visible {
   </div>
 </div>
 
-<!-- Career Guide chatbot — a floating button on every tab that opens a
-     small chat panel. Education/career questions only; scope is
-     enforced server-side in pb_hooks/main.pb.js (career-chat route). -->
+<!-- Career Guide chatbot -->
 <button type="button" id="career-chat-fab" class="fixed bottom-5 right-5 z-50 w-14 h-14 rounded-full bg-forest-800 text-white text-2xl shadow-lg lift grid place-items-center" aria-label="Open Career Guide chat" title="Career Guide">🎓</button>
 
 <div id="career-chat-panel" class="fixed bottom-5 right-5 z-50 hidden w-[min(92vw,380px)] h-[min(75vh,560px)] bg-white rounded-2xl shadow-2xl border border-ink/10 flex-col overflow-hidden">
@@ -947,9 +1076,7 @@ textarea:focus-visible {
   </form>
 </div>
 
-<!-- Full-size photo lightbox, shared by every clickable avatar on this
-     page (own ID card photo). Scrolls internally so a tall photo
-     never gets clipped on a short viewport. -->
+<!-- Photo lightbox -->
 <div id="photo-lightbox" class="fixed inset-0 bg-ink/80 hidden items-center justify-center p-4 sm:p-6 z-[60]">
   <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-5">
     <div class="flex items-center justify-between mb-3">
@@ -966,10 +1093,15 @@ textarea:focus-visible {
 <script src="js/pocketbase-config.js"></script>
 <script src="js/offline.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/portal.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="js/pdf-utils.js"></script>
+<script src="js/finance-pdf.js"></script>
 <script src="js/question-editor.js"></script>
 <script src="js/student.js"></script>
+<script src="js/school-ops.js"></script>
+<script src="js/student-fees.js"></script>
+<script src="js/student-ops.js"></script>
 <script src="js/career-chat.js"></script>
 </body>
 </html>

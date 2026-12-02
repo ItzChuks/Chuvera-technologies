@@ -502,7 +502,7 @@ textarea:focus-visible {
   <!-- Hero -->
   <main class="max-w-7xl mx-auto px-6 sm:px-10 pt-10 pb-8 grid lg:grid-cols-2 gap-16 items-center relative">
     <div>
-      <p class="font-idmono text-xs text-forest-600 mb-4 tracking-widest uppercase hero-in" style="--i:0">Student &amp; Staff Portal</p>
+      <p class="font-idmono text-xs text-forest-600 mb-4 tracking-widest uppercase hero-in" style="--i:0">Student · Staff · Parent Portal</p>
       <h1 class="font-display text-4xl sm:text-5xl font-bold text-ink leading-[1.08] mb-6 hero-in" style="--i:1">
         One ID card.<br/><span class="gradient-text">Every term's results.</span>
       </h1>
@@ -522,6 +522,7 @@ textarea:focus-visible {
           <span class="opacity-70 group-hover:translate-x-1 transition">→</span>
         </a>
       </div>
+      <a href="parent-auth.html" class="inline-flex items-center gap-2 mt-5 text-sm font-medium text-forest-700 hover:underline hero-in" style="--i:4">👪 Parent or guardian? Sign in to follow your child →</a>
     </div>
 
     <!-- Signature ID badge, presented as a stacked physical card -->
@@ -597,6 +598,15 @@ textarea:focus-visible {
         <h3 class="font-display font-semibold mb-2">Works offline</h3>
         <p class="text-sm text-ink/60">The last scores, tests and materials you loaded stay viewable even when the school's connection drops.</p>
       </div>
+      <div class="feature-card bg-white border border-ink/10 rounded-2xl p-6 lift reveal sm:col-span-2 lg:col-span-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-5">
+          <div class="feature-icon w-10 h-10 rounded-xl bg-mint-100 text-forest-700 grid place-items-center font-display font-bold shrink-0">07</div>
+          <div class="flex-1">
+            <h3 class="font-display font-semibold mb-1">Your school fees, always up to date</h3>
+            <p class="text-sm text-ink/60">See every term's bill, what's been paid and what's left — and download official receipts the moment the bursar records your payment.</p>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -652,6 +662,39 @@ textarea:focus-visible {
     </div>
   </section>
 
+  <!-- For the bursary -->
+  <section class="max-w-7xl mx-auto px-6 sm:px-10 py-16 border-t border-ink/10">
+    <div class="grid lg:grid-cols-[1fr_1.4fr] gap-10 items-center">
+      <div class="reveal">
+        <p class="font-idmono text-xs text-forest-600 mb-3 tracking-widest uppercase">Built for the bursary</p>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-ink mb-4">Proper books, without an accountant on site</h2>
+        <p class="text-sm text-ink/60 max-w-sm">Every fee bill, payment and expense is posted to a real double-entry general ledger automatically, so the numbers on your reports always agree.</p>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-4">
+        <div class="feature-card bg-white border border-ink/10 rounded-2xl p-5 lift reveal">
+          <div class="feature-icon w-9 h-9 rounded-xl bg-mint-100 text-forest-700 grid place-items-center mb-4 text-sm">₦</div>
+          <h3 class="font-display font-semibold text-sm mb-1.5">Bill a whole class in one go</h3>
+          <p class="text-xs text-ink/60">Reusable fee schedules for tuition, bus, lunch and levies. Students who've already been billed are skipped.</p>
+        </div>
+        <div class="feature-card bg-white border border-ink/10 rounded-2xl p-5 lift reveal">
+          <div class="feature-icon w-9 h-9 rounded-xl bg-mint-100 text-forest-700 grid place-items-center mb-4 text-sm">✓</div>
+          <h3 class="font-display font-semibold text-sm mb-1.5">Payments &amp; receipts</h3>
+          <p class="text-xs text-ink/60">Record cash, transfer or POS in seconds, print a receipt, and export a debtors list to follow up.</p>
+        </div>
+        <div class="feature-card bg-white border border-ink/10 rounded-2xl p-5 lift reveal">
+          <div class="feature-icon w-9 h-9 rounded-xl bg-mint-100 text-forest-700 grid place-items-center mb-4 text-sm">▤</div>
+          <h3 class="font-display font-semibold text-sm mb-1.5">General ledger</h3>
+          <p class="text-xs text-ink/60">A school-ready chart of accounts, journal entries, and reversals that keep a full audit trail.</p>
+        </div>
+        <div class="feature-card bg-white border border-ink/10 rounded-2xl p-5 lift reveal">
+          <div class="feature-icon w-9 h-9 rounded-xl bg-mint-100 text-forest-700 grid place-items-center mb-4 text-sm">⚖</div>
+          <h3 class="font-display font-semibold text-sm mb-1.5">Statements on demand</h3>
+          <p class="text-xs text-ink/60">Trial balance, income statement and balance sheet for any period, as PDF or CSV.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Closing band -->
   <section class="bg-forest-900 text-white">
     <div class="max-w-7xl mx-auto px-6 sm:px-10 py-14 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -662,6 +705,7 @@ textarea:focus-visible {
       <div class="flex flex-col sm:flex-row gap-3 shrink-0">
         <a href="auth.html?as=student" class="lift inline-flex items-center justify-center bg-white text-forest-800 px-5 py-3 rounded-xl font-display font-semibold text-sm">Student sign in</a>
         <a href="auth.html?as=staff" class="lift inline-flex items-center justify-center bg-white/10 border border-white/20 px-5 py-3 rounded-xl font-display font-semibold text-sm">Staff sign in</a>
+        <a href="parent-auth.html" class="lift inline-flex items-center justify-center bg-white/10 border border-white/20 px-5 py-3 rounded-xl font-display font-semibold text-sm">Parent sign in</a>
       </div>
     </div>
   </section>

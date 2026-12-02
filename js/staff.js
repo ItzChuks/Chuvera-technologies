@@ -15,15 +15,19 @@ function setActiveTab(tab) {
   document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.tab === tab));
 
   const titles = {
-    overview: ["Overview", "Your ID card, at a glance"],
+    overview: ["Overview", "Your classes and tools for today"],
     scores: ["Enter Scores", "Record scores for your assigned classes"],
     students: ["Add Student", "Add students to a class you're assigned to"],
     messages: ["Message Class", "Reach a class you're assigned to"],
+    attendance: ["Attendance", "Daily register for your classes"],
+    timetable: ["Timetable", "Weekly timetables for your classes"],
   };
   document.getElementById("page-title").textContent = titles[tab][0];
   document.getElementById("page-subtitle").textContent = titles[tab][1];
 
   if (tab === "scores") loadEntrySheet();
+  if (tab === "attendance" && typeof initStaffAttendance === "function") initStaffAttendance();
+  if (tab === "timetable" && typeof initStaffTimetable === "function") initStaffTimetable();
   if (tab === "students") loadStudents(document.getElementById("student-search")?.value || "");
 
   requestAnimationFrame(refreshNavIndicators);
@@ -538,6 +542,24 @@ document.getElementById("message-form").addEventListener("submit", async (e) => 
   if (!session) return;
   PROFILE = session.profile;
   renderProfile(PROFILE);
+  {
+    const t = currentTermInfo();
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    const parts = (PROFILE.full_name || "").split(/\s+/).filter(Boolean);
+    set("top-term", `${t.term} · ${t.session}`);
+    set("stf-greeting", greeting());
+    set("stf-name", parts[0] || "there");
+    set("stf-date", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }));
+    set("sp-name", PROFILE.full_name || "—");
+    set("sp-meta", `${PROFILE.position || "Staff"} · ${PROFILE.school_id || ""}`);
+    const sp = document.getElementById("sp-avatar");
+    if (sp) {
+      const url = PROFILE.photo ? pb.files.getURL(PROFILE, PROFILE.photo) : "";
+      sp.innerHTML = url ? `<img src="${url}" alt="" />` : escapeHtml(initials(PROFILE.full_name || "?"));
+      if (!url) sp.style.background = avatarColor(PROFILE.$id || PROFILE.full_name || "?");
+    }
+    document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => navigateToTab(b.dataset.goto)));
+  }
   await loadAssignedClasses();
   initTabRouter("overview");
 

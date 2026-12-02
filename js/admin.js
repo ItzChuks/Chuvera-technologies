@@ -33,6 +33,14 @@ function setActiveTab(tab) {
     library: ["Library", "Upload materials for the student Digital Library"],
     messages: ["Messages", "Reach students by class or individually"],
     security: ["Security", "Device alerts from QR sign-ins"],
+    fees: ["School Fees", "Bill students, record payments, chase debtors"],
+    ledger: ["General Ledger", "Double-entry books, statements and reports"],
+    attendance: ["Attendance", "Daily registers and attendance reports"],
+    timetable: ["Timetable", "Build, shuffle and publish class timetables"],
+    calendar: ["School Calendar", "Terms, exams, holidays and meetings"],
+    parents: ["Parents", "Parent portal logins and access codes"],
+    payroll: ["Payroll", "Salaries, PAYE, pension and payslips"],
+    alerts: ["SMS & WhatsApp", "Text parents about fees, absences and results"],
   };
   document.getElementById("page-title").textContent = titles[tab][0];
   document.getElementById("page-subtitle").textContent = titles[tab][1];
@@ -41,6 +49,16 @@ function setActiveTab(tab) {
   if (tab === "analytics") { loadAnalytics(); populateAnalyticsStudents(); }
   if (tab === "library") loadMaterials();
   if (tab === "security") loadDeviceAlerts();
+  if (tab === "fees" && typeof loadFeesTab === "function") loadFeesTab();
+  if (tab === "ledger" && typeof loadLedgerTab === "function") loadLedgerTab();
+  if (tab === "overview" && typeof loadFinanceOverview === "function") loadFinanceOverview();
+  if (tab === "overview" && typeof loadOverviewEvents === "function") loadOverviewEvents();
+  if (tab === "attendance") initAdminAttendance();
+  if (tab === "timetable") (CLASSES_CACHE.length ? Promise.resolve() : loadClasses()).then(initTimetableTab);
+  if (tab === "calendar") initCalendarTab();
+  if (tab === "parents") initParentsTab();
+  if (tab === "payroll") initPayrollTab();
+  if (tab === "alerts") initAlertsTab();
 
   requestAnimationFrame(refreshNavIndicators);
 }
@@ -48,6 +66,8 @@ function setActiveTab(tab) {
 document.querySelectorAll("#sidebar-nav .nav-btn").forEach((btn) => {
   btn.addEventListener("click", () => navigateToTab(btn.dataset.tab));
 });
+
+document.querySelectorAll("[data-goto]").forEach((btn) => btn.addEventListener("click", () => navigateToTab(btn.dataset.goto)));
 
 document.getElementById("logout-btn").addEventListener("click", () => confirmLogout("admin-auth.html"));
 document.getElementById("logout-btn-mobile").addEventListener("click", () => confirmLogout("admin-auth.html"));
@@ -1865,6 +1885,16 @@ document.getElementById("message-form").addEventListener("submit", async (e) => 
   const session = await requireSession("admin");
   if (!session) return;
   ADMIN_PROFILE = session.profile;
+  {
+    const t = currentTermInfo();
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set("top-term", `${t.term} · ${t.session}`);
+    set("adm-greeting", greeting());
+    const nameParts = (ADMIN_PROFILE.full_name || ADMIN_PROFILE.name || "Admin").split(/\s+/).filter(Boolean);
+    const honorific = /^(mr|mrs|ms|miss|dr|prof|engr|chief|pastor|rev)\.?$/i;
+    set("adm-name", (nameParts.length > 1 && honorific.test(nameParts[0]) ? nameParts.slice(0, 2).join(" ") : nameParts[0]) || "Admin");
+    set("adm-hero-date", new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+  }
   initTabRouter("overview");
   await Promise.all([loadStats(), loadClasses(), loadStudents(), loadStaff(), loadMessages()]);
 

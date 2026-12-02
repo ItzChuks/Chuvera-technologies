@@ -312,10 +312,17 @@ function drawReportCardIdentity(doc, y, profile) {
 /** Single-term report card — used by the student's own "Download
  * PDF" button (their currently selected term) and by admin/staff
  * downloading one specific term for one student. */
-function downloadReportCardPdf(profile, scores, { term = "", session = "" } = {}) {
+function downloadReportCardPdf(profile, scores, { term = "", session = "", attendance = null } = {}) {
   const doc = newPdfDoc();
   let y = pdfHeader(doc, "Student Report Card", [term, session].filter(Boolean).join(" · "));
   y = drawReportCardIdentity(doc, y, profile);
+  if (attendance && attendance.total) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9.5);
+    doc.setTextColor(...PDF_BRAND_GRAY);
+    doc.text(`Attendance: present ${attendance.present + attendance.late} of ${attendance.total} school days (${attendance.pct}%)${attendance.late ? ` · late ${attendance.late}` : ""}${attendance.absent ? ` · absent ${attendance.absent}` : ""}`, PDF_MARGIN, y - 6);
+    y += 12;
+  }
   drawReportTermSection(doc, y, term || "Scores", scores);
 
   savePdf(doc, `report-card-${pdfSafeName(profile.school_id || profile.full_name)}-${pdfSafeName(term || "term")}.pdf`);

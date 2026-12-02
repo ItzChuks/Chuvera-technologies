@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Parent Portal — Chuvera Technologies</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/logo.svg" />
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { forest: { 900:'#1e1b3a', 800:'#2c2757', 700:'#3b3477', 600:'#5b4fb5', 500:'#8b80d9' }, mint: { 50:'#f6f5fb', 100:'#e7e4f7' }, ink: '#181c1a' },
+      fontFamily: { display: ['Sora','sans-serif'], body: ['Inter','sans-serif'], idmono: ['IBM Plex Mono','monospace'] }
+    } }
+  }
+</script>
+<style>
+  :root { --forest-900:#1e1b3a; --forest-700:#3b3477; --forest-600:#5b4fb5; --forest-500:#8b80d9; --mint-50:#f6f5fb; --mint-100:#e7e4f7; --ink:#181c1a; --ease-spring: cubic-bezier(0.16, 1, 0.3, 1); }
+  body { font-family: 'Inter', sans-serif; color: var(--ink); }
+  .font-display { font-family: 'Sora', sans-serif; }
+  .pill { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+  .pill-gray { background: #f1f2f4; color: #52525b; }
+  .skeleton { background: linear-gradient(90deg, #eeedf3 25%, #f6f5fb 50%, #eeedf3 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .nav-indicator { position: absolute; left: 0; top: 0; border-radius: 10px; pointer-events: none; transition: transform 0.35s var(--ease-spring), width 0.35s, height 0.35s, opacity 0.2s; opacity: 0; z-index: 0; }
+  #sidebar-nav { position: relative; }
+  .nav-btn { position: relative; z-index: 1; }
+  .tab-section { animation: page-in 0.4s var(--ease-spring); }
+  @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes stagger-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .child-chip { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem 0.35rem 0.35rem; border-radius: 999px; border: 1px solid var(--line-strong); background: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .child-chip.on { background: var(--forest-900); color: #fff; border-color: transparent; }
+  .child-chip .cc-av { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; overflow: hidden; }
+  .child-chip .cc-av img { width: 100%; height: 100%; object-fit: cover; }
+</style>
+<link rel="stylesheet" href="css/portal.css" />
+</head>
+<body class="font-body text-ink">
+
+<div class="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden" aria-hidden="true"></div>
+
+  <aside id="app-sidebar" class="flex flex-col text-white fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/logo/logo.svg" alt="" class="w-8 h-8 rounded-lg object-cover" />
+        <div class="leading-tight"><p class="font-display font-bold text-[15px]">Chuvera</p><p class="text-[10.5px] text-white/45 font-idmono tracking-widest uppercase">Parent Portal</p></div>
+      </div>
+      <button id="sidebar-close-btn" type="button" class="lg:hidden text-white/50 hover:text-white text-xl leading-none" aria-label="Close menu">✕</button>
+    </div>
+    <div class="sidebar-profile">
+      <div class="sp-avatar" id="sp-avatar">—</div>
+      <div class="min-w-0"><p class="font-semibold text-sm truncate" id="sp-name">—</p><p class="text-[11.5px] text-white/55 truncate" id="sp-meta">—</p></div>
+    </div>
+    <nav class="flex flex-col gap-0.5" id="sidebar-nav">
+      <div class="nav-indicator" id="sidebar-indicator" aria-hidden="true"></div>
+      <p class="nav-section">My child</p>
+      <button type="button" data-tab="overview" class="nav-btn"><i data-icon="home"></i><span>Overview</span></button>
+      <button type="button" data-tab="results" class="nav-btn"><i data-icon="award"></i><span>Results</span></button>
+      <button type="button" data-tab="attendance" class="nav-btn"><i data-icon="check"></i><span>Attendance</span></button>
+      <button type="button" data-tab="timetable" class="nav-btn"><i data-icon="calendar"></i><span>Timetable</span></button>
+      <p class="nav-section">School</p>
+      <button type="button" data-tab="fees" class="nav-btn"><i data-icon="wallet"></i><span>Fees &amp; Payments</span><span id="fees-due-badge" class="hidden h-5 px-1.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold grid place-items-center leading-none">DUE</span></button>
+      <button type="button" data-tab="notices" class="nav-btn"><i data-icon="bell"></i><span>Notices</span></button>
+      <button type="button" data-tab="calendar" class="nav-btn"><i data-icon="calendar"></i><span>School Calendar</span></button>
+    </nav>
+    <div class="mt-auto pt-5 border-t border-white/10">
+      <button id="logout-btn" class="flex items-center gap-2 text-sm text-white/60 hover:text-white px-2"><i data-icon="logout"></i> Sign out</button>
+    </div>
+  </aside>
+
+  <div class="flex flex-col min-h-screen min-w-0">
+    <header class="flex flex-wrap items-center justify-between gap-3 px-5 sm:px-8 py-3.5 bg-white border-b border-ink/10 sticky top-0 z-20">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="sidebar-open-btn" type="button" class="lg:hidden shrink-0 w-10 h-10 grid place-items-center rounded-xl border border-ink/10 text-ink/70" aria-label="Open menu"><i data-icon="menu"></i></button>
+        <div class="min-w-0"><h1 class="font-display font-bold text-lg truncate" id="page-title">Overview</h1><p class="text-xs text-ink/50 truncate" id="page-subtitle">—</p></div>
+      </div>
+      <div id="child-switch" class="flex gap-2 overflow-x-auto max-w-full"></div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-8 max-w-6xl w-full mx-auto">
+      <div id="no-children" class="hidden empty">No children are linked to your login yet. Please contact the school office.</div>
+
+      <section id="tab-overview" class="tab-section space-y-6">
+        <div class="hero-student">
+          <div class="hero-pattern"></div>
+          <div class="relative z-10 flex flex-wrap items-center gap-5">
+            <div id="ov-photo" class="w-16 h-16 rounded-2xl overflow-hidden border-2 border-white/70 shrink-0 grid place-items-center font-display font-bold text-xl"></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-white/70 text-sm" id="ov-greet">—</p>
+              <h2 class="font-display text-2xl font-bold truncate" id="ov-name">—</h2>
+              <p class="text-white/70 text-sm" id="ov-meta">—</p>
+            </div>
+          </div>
+          <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+            <div class="rounded-xl bg-white/10 border border-white/15 p-3"><p class="text-[11px] text-white/60">Term average</p><p class="font-display text-xl font-bold mt-0.5" id="ov-avg">—</p></div>
+            <div class="rounded-xl bg-white/10 border border-white/15 p-3"><p class="text-[11px] text-white/60">Attendance</p><p class="font-display text-xl font-bold mt-0.5" id="ov-att">—</p></div>
+            <div class="rounded-xl bg-white/10 border border-white/15 p-3"><p class="text-[11px] text-white/60">Fees balance</p><p class="font-display text-xl font-bold mt-0.5" id="ov-bal">—</p></div>
+            <div class="rounded-xl bg-white/10 border border-white/15 p-3"><p class="text-[11px] text-white/60">Today</p><p class="font-display text-xl font-bold mt-0.5" id="ov-today-status">—</p></div>
+          </div>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Today's classes</p><p class="card-sub" id="ov-today-sub">—</p></div></div><div id="ov-today"></div></div>
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Latest results</p><p class="card-sub" id="ov-res-sub">—</p></div><button type="button" data-goto="results" class="btn btn-ghost btn-sm">Report card</button></div><div id="ov-results"></div></div>
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Notices</p><p class="card-sub">From the school and class teacher</p></div><button type="button" data-goto="notices" class="btn btn-ghost btn-sm">All</button></div><div id="ov-notices"></div></div>
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Coming up</p><p class="card-sub">School calendar</p></div></div><div id="ov-events"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-results" class="tab-section hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex gap-2"><select id="res-term" class="sel !w-auto"><option>First Term</option><option>Second Term</option><option>Third Term</option></select></div>
+          <button type="button" id="res-pdf" class="btn btn-primary"><i data-icon="download"></i> Download report card</button>
+        </div>
+        <div class="report-sheet">
+          <div class="rs-head"><div class="rs-crest"><img src="assets/logo/logo.svg" alt="" class="w-full h-full object-cover" /></div><div class="flex-1"><p class="font-display font-bold text-lg">Chuvera Technologies</p><p class="eyebrow mt-1">Student terminal report</p></div><div class="text-right"><p class="eyebrow">Average</p><p class="font-display font-bold text-2xl" id="res-avg">—</p></div></div>
+          <div class="rs-info" id="res-info"></div>
+          <div class="rs-body"><div class="overflow-x-auto"><table class="tbl"><thead><tr><th>Subject</th><th class="num">CA1</th><th class="num">CA2</th><th class="num">Exam</th><th class="num">Total</th><th>Grade</th><th class="num">Position</th></tr></thead><tbody id="res-body"></tbody></table></div><div id="res-remarks" class="mt-5 pt-5 border-t border-ink/10 grid sm:grid-cols-2 gap-4 text-sm"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-attendance" class="tab-section hidden space-y-6">
+        <div class="stat-grid" id="att-stats"></div>
+        <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Day by day</p><p class="card-sub">This term, most recent first</p></div></div><div id="att-days"></div></div>
+      </section>
+
+      <section id="tab-timetable" class="tab-section hidden">
+        <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Weekly timetable</p><p class="card-sub" id="tt-sub">—</p></div></div><div id="tt-week"></div></div>
+      </section>
+
+      <section id="tab-fees" class="tab-section hidden space-y-6">
+        <div class="stat-grid">
+          <div class="stat"><p class="stat-label"><i data-icon="receipt"></i> Total billed</p><p class="stat-value" id="fee-stat-billed">—</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="check"></i> Paid</p><p class="stat-value" id="fee-stat-paid">—</p><p class="stat-foot" id="fee-stat-paid-foot">&nbsp;</p></div>
+          <div class="stat accent"><p class="stat-label"><i data-icon="wallet"></i> Outstanding</p><p class="stat-value" id="fee-stat-balance">—</p><p class="stat-foot" id="fee-stat-balance-foot">&nbsp;</p></div>
+        </div>
+        <div class="grid lg:grid-cols-[1.4fr_1fr] gap-6">
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Bills</p><p class="card-sub">Tap “Pay online” to pay by card, transfer or USSD</p></div></div><div id="fee-invoices"></div></div>
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Receipts</p><p class="card-sub">Tap one to download</p></div></div><div id="fee-payments" class="space-y-2"></div></div>
+        </div>
+      </section>
+
+      <section id="tab-notices" class="tab-section hidden">
+        <div class="bg-white rounded-2xl border p-5"><div id="notices-list" class="space-y-3"></div></div>
+      </section>
+
+      <section id="tab-calendar" class="tab-section hidden">
+        <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">School calendar</p><p class="card-sub">Next 120 days</p></div></div><div id="cal-list"></div></div>
+      </section>
+
+      <p class="text-center text-xs text-ink/30 py-6">Chuvera Technologies · Parent Portal</p>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.2/dist/pocketbase.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="js/pocketbase-config.js"></script>
+<script src="js/offline.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/pdf-utils.js"></script>
+<script src="js/finance-pdf.js"></script>
+<script src="js/school-ops.js"></script>
+<script src="js/parent.js"></script>
+</body>
+</html>

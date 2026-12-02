@@ -372,33 +372,45 @@ textarea:focus-visible {
 }
 
 </style>
+<link rel="stylesheet" href="css/portal.css" />
 </head>
 <body class="font-body bg-mint-50 text-ink">
 
-<div class="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+<div class="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
 
   <!-- Backdrop shown behind the drawer on small screens -->
   <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden" aria-hidden="true"></div>
 
   <!-- Sidebar: static column on desktop, slide-in drawer on mobile -->
-  <aside id="app-sidebar" class="flex flex-col bg-forest-900 text-white p-6 fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
-    <div class="flex items-center justify-between gap-3 mb-10">
-      <div class="flex items-center gap-3">
-        <img src="assets/logo/logo.svg" alt="Chuvera Technologies" class="w-9 h-9 rounded-lg object-cover" />
-        <span class="font-display font-bold">Chuvera Technologies</span>
+  <aside id="app-sidebar" class="flex flex-col text-white fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/logo/logo.svg" alt="" class="w-8 h-8 rounded-lg object-cover" />
+        <div class="leading-tight">
+          <p class="font-display font-bold text-[15px]">Chuvera</p>
+          <p class="text-[10.5px] text-white/45 font-idmono tracking-widest uppercase">Staff Room</p>
+        </div>
       </div>
       <button id="sidebar-close-btn" type="button" class="lg:hidden text-white/50 hover:text-white text-xl leading-none" aria-label="Close menu">✕</button>
     </div>
-    <nav class="flex flex-col gap-1 text-sm" id="sidebar-nav">
+    <div class="sidebar-profile">
+      <div class="sp-avatar" id="sp-avatar">—</div>
+      <div class="min-w-0"><p class="font-semibold text-sm truncate" id="sp-name">—</p><p class="text-[11.5px] text-white/55 truncate" id="sp-meta">—</p></div>
+    </div>
+    <nav class="flex flex-col gap-0.5" id="sidebar-nav">
       <div class="nav-indicator" id="sidebar-indicator" aria-hidden="true"></div>
-      <button type="button" data-tab="overview" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Overview</button>
-      <button type="button" data-tab="scores" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Enter Scores</button>
-      <button type="button" data-tab="students" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Add Student</button>
-      <a href="cbt-staff.html" class="block px-3 py-2.5 rounded-lg font-medium text-white/60 hover:text-white hover:bg-white/10 transition">CBT</a>
-      <button type="button" data-tab="messages" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Message Class</button>
+      <p class="nav-section">My work</p>
+      <button type="button" data-tab="overview" class="nav-btn"><i data-icon="home"></i><span>Overview</span></button>
+      <button type="button" data-tab="attendance" class="nav-btn"><i data-icon="check"></i><span>Attendance</span></button>
+      <button type="button" data-tab="scores" class="nav-btn"><i data-icon="award"></i><span>Enter Scores</span></button>
+      <button type="button" data-tab="timetable" class="nav-btn"><i data-icon="calendar"></i><span>Timetable</span></button>
+      <a href="cbt-staff.html" class="nav-link"><i data-icon="test"></i><span>CBT Tests</span></a>
+      <p class="nav-section">My classes</p>
+      <button type="button" data-tab="students" class="nav-btn"><i data-icon="users"></i><span>Add Student</span></button>
+      <button type="button" data-tab="messages" class="nav-btn"><i data-icon="message"></i><span>Message Class</span></button>
     </nav>
-    <div class="mt-auto pt-6 border-t border-white/10">
-      <button id="logout-btn" class="text-sm text-white/60 hover:text-white">Sign out →</button>
+    <div class="mt-auto pt-5 border-t border-white/10">
+      <button id="logout-btn" class="flex items-center gap-2 text-sm text-white/60 hover:text-white px-2"><i data-icon="logout"></i> Sign out</button>
     </div>
   </aside>
 
@@ -414,13 +426,31 @@ textarea:focus-visible {
         <p class="text-xs text-ink/50" id="page-subtitle">Your ID card, at a glance</p>
         </div>
       </div>
-      <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      <div class="flex items-center gap-2">
+        <span class="top-chip hidden sm:inline-flex"><span class="dot"></span><span id="top-term">—</span></span>
+        <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      </div>
     </header>
 
     <main class="flex-1 p-5 sm:p-8 max-w-5xl w-full mx-auto">
 
       <!-- OVERVIEW -->
-      <section id="tab-overview" class="tab-section">
+      <section id="tab-overview" class="tab-section space-y-6">
+        <div class="hero-student !py-5">
+          <div class="hero-pattern"></div>
+          <div class="relative z-10">
+            <span class="hero-chip mb-3"><i data-icon="calendar"></i><span id="stf-date">—</span></span>
+            <h2 class="font-display text-2xl font-bold"><span id="stf-greeting">Welcome</span>, <span id="stf-name">—</span></h2>
+            <p class="text-white/70 text-sm mt-1">Enter scores, run CBT tests and keep your classes informed — all from here.</p>
+          </div>
+        </div>
+        <div class="quick-grid">
+          <button type="button" data-goto="attendance" class="quick"><span class="q-ico" style="background:#e2f5f1;color:#157a6b"><i data-icon="check"></i></span><span class="q-title">Take register</span><span class="q-sub">Today's attendance</span></button>
+          <button type="button" data-goto="scores" class="quick"><span class="q-ico" style="background:#e6f4ec;color:#157a4a"><i data-icon="award"></i></span><span class="q-title">Enter scores</span><span class="q-sub">CA &amp; exams</span></button>
+          <a href="cbt-staff.html" class="quick"><span class="q-ico" style="background:#e8eefc;color:#2451c9"><i data-icon="test"></i></span><span class="q-title">Set a CBT test</span><span class="q-sub">Auto-marked</span></a>
+          <button type="button" data-goto="students" class="quick"><span class="q-ico" style="background:#fdf2e0;color:#9a6a12"><i data-icon="users"></i></span><span class="q-title">Add a student</span><span class="q-sub">To your class</span></button>
+          <button type="button" data-goto="messages" class="quick"><span class="q-ico" style="background:#f1e9fb;color:#6d3fc0"><i data-icon="message"></i></span><span class="q-title">Message class</span><span class="q-sub">Notices &amp; reminders</span></button>
+        </div>
         <div class="grid md:grid-cols-[1fr_1.3fr] gap-6">
           <div class="id-badge">
             <div class="flex items-start justify-between">
@@ -446,6 +476,10 @@ textarea:focus-visible {
             <p class="text-xs text-ink/50 mb-2">Subjects</p>
             <div id="p-subjects" class="flex flex-wrap gap-2"></div>
           </div>
+        </div>
+              <div class="grid lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">My lessons today</p><p class="card-sub">From your classes' timetables</p></div></div><div id="stf-today"><div class="skeleton h-16 rounded-xl"></div></div></div>
+          <div class="bg-white rounded-2xl border p-5"><div class="card-head"><div><p class="card-title">Upcoming</p><p class="card-sub">School calendar</p></div></div><div id="stf-events"><div class="skeleton h-16 rounded-xl"></div></div></div>
         </div>
       </section>
 
@@ -573,7 +607,13 @@ textarea:focus-visible {
         </div>
       </section>
 
-      <p class="text-center text-xs text-ink/30 py-6">Software built by Chuvera</p>
+      <section id="tab-attendance" class="tab-section hidden"></section>
+      <section id="tab-timetable" class="tab-section hidden">
+        <div class="flex flex-wrap items-end gap-2 mb-4"><div class="field"><label>Class</label><select id="stt-class" class="sel !w-auto"></select></div></div>
+        <div class="bg-white rounded-2xl border p-5" id="stt-grid"></div>
+      </section>
+
+      <p class="text-center text-xs text-ink/30 py-6">Chuvera Technologies · Staff Room</p>
 
     </main>
   </div>
@@ -625,6 +665,10 @@ textarea:focus-visible {
 <script src="js/utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="js/pdf-utils.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/school-ops.js"></script>
+<script src="js/attendance.js"></script>
 <script src="js/staff.js"></script>
+<script src="js/staff-ops.js"></script>
 </body>
 </html>

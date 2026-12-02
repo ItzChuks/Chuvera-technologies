@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Parent sign in — Chuvera Technologies</title>
+<link rel="icon" type="image/svg+xml" href="assets/logo/logo.svg" />
+<link rel="apple-touch-icon" href="assets/logo/apple-touch-icon.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: { extend: {
+      colors: { forest: { 900:'#1e1b3a', 800:'#2c2757', 700:'#3b3477', 600:'#5b4fb5', 500:'#8b80d9' }, mint: { 50:'#f6f5fb', 100:'#e7e4f7' }, ink: '#181c1a' },
+      fontFamily: { display: ['Sora','sans-serif'], body: ['Inter','sans-serif'], idmono: ['IBM Plex Mono','monospace'] }
+    } }
+  }
+</script>
+<style>
+  :root { --forest-900:#1e1b3a; --forest-700:#3b3477; --forest-600:#5b4fb5; --forest-500:#8b80d9; --mint-50:#f6f5fb; --mint-100:#e7e4f7; --ink:#181c1a; }
+  body { font-family: 'Inter', sans-serif; color: var(--ink); }
+  .font-display { font-family: 'Sora', sans-serif; }
+</style>
+<link rel="stylesheet" href="css/portal.css" />
+</head>
+<body class="min-h-screen grid lg:grid-cols-2">
+  <div class="hidden lg:flex hero-student !rounded-none flex-col justify-between !p-12">
+    <div class="hero-pattern"></div>
+    <a href="index.html" class="relative z-10 flex items-center gap-3"><img src="assets/logo/logo.svg" alt="" class="w-10 h-10 rounded-xl" /><span class="font-display font-bold text-lg">Chuvera Technologies</span></a>
+    <div class="relative z-10 max-w-md">
+      <p class="font-idmono text-xs tracking-widest uppercase text-white/60 mb-4">Parent portal</p>
+      <h1 class="font-display text-4xl font-bold leading-tight mb-5">Your child's school life, in your pocket.</h1>
+      <ul class="space-y-3 text-white/80 text-sm">
+        <li class="flex gap-3"><span>📊</span> Results and report cards the moment they're published</li>
+        <li class="flex gap-3"><span>✅</span> Daily attendance — know if they missed school</li>
+        <li class="flex gap-3"><span>💳</span> Fee bills, receipts and secure online payment</li>
+        <li class="flex gap-3"><span>📅</span> Timetable, school calendar and notices</li>
+      </ul>
+    </div>
+    <p class="relative z-10 text-xs text-white/50">One login covers all your children at this school.</p>
+  </div>
+
+  <div class="flex items-center justify-center p-6 sm:p-10 bg-[var(--paper)]">
+    <div class="w-full max-w-sm">
+      <a href="index.html" class="lg:hidden flex items-center gap-2 mb-8"><img src="assets/logo/logo.svg" alt="" class="w-9 h-9 rounded-lg" /><span class="font-display font-bold">Chuvera</span></a>
+      <h2 class="font-display text-2xl font-bold mb-1">Parent sign in</h2>
+      <p class="text-sm text-ink/55 mb-7">Use the phone number the school has for you and the access code on your parent slip.</p>
+      <form id="pform" class="space-y-4" novalidate>
+        <div class="field"><label for="p-phone">Phone number</label><input id="p-phone" class="inp" inputmode="tel" autocomplete="tel" placeholder="0803 123 4567" required /></div>
+        <div class="field"><label for="p-code">Access code</label><input id="p-code" class="inp font-idmono tracking-[0.3em] uppercase" autocomplete="one-time-code" placeholder="ABCD2345" maxlength="12" required /></div>
+        <p id="p-error" class="hidden text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></p>
+        <button type="submit" id="p-submit" class="btn btn-primary w-full !py-3">Sign in</button>
+      </form>
+      <p class="text-xs text-ink/45 mt-6">No access code yet, or lost it? Ask the school office — they can print you a new one in seconds.</p>
+      <p class="text-xs text-ink/45 mt-2">Student or teacher? <a href="auth.html" class="text-forest-700 font-medium hover:underline">Sign in here</a>.</p>
+    </div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.2/dist/pocketbase.umd.js"></script>
+<script src="js/pocketbase-config.js"></script>
+<script>
+  (function () {
+    const form = document.getElementById("pform");
+    const err = document.getElementById("p-error");
+    const btn = document.getElementById("p-submit");
+    if (pb.authStore.isValid && pb.authStore.record?.collectionName === "guardians") location.replace("parent.html");
+    function normPhone(v) {
+      let p = String(v || "").replace(/\D/g, "");
+      if (p.startsWith("234")) return p;
+      if (p.startsWith("0")) return "234" + p.slice(1);
+      if (p.length === 10) return "234" + p;
+      return p;
+    }
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.classList.add("hidden");
+      const phone = normPhone(document.getElementById("p-phone").value);
+      const code = document.getElementById("p-code").value.trim().toUpperCase();
+      if (phone.length < 12 || code.length < 6) { err.textContent = "Enter your phone number and the access code from your slip."; err.classList.remove("hidden"); return; }
+      btn.disabled = true; btn.textContent = "Signing in…";
+      try {
+        await pb.collection("guardians").authWithPassword(`${phone}@guardians.chuvera.local`, code);
+        location.replace("parent.html");
+      } catch (ex) {
+        err.textContent = ex?.status === 0 ? "No connection — check your internet and try again." : "That phone number and access code don't match. Check your slip or ask the school office.";
+        err.classList.remove("hidden");
+        btn.disabled = false; btn.textContent = "Sign in";
+      }
+    });
+  })();
+</script>
+</body>
+</html>

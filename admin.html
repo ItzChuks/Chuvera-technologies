@@ -373,42 +373,59 @@ textarea:focus-visible {
 }
 
 </style>
+<link rel="stylesheet" href="css/portal.css" />
 </head>
 <body class="font-body bg-mint-50 text-ink">
 
-<div class="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+<div class="min-h-screen lg:grid lg:grid-cols-[256px_1fr]">
 
   <!-- Backdrop shown behind the drawer on small screens -->
   <div id="sidebar-backdrop" class="fixed inset-0 bg-black/50 z-30 opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden" aria-hidden="true"></div>
 
   <!-- Sidebar: static column on desktop, slide-in drawer on mobile -->
-  <aside id="app-sidebar" class="flex flex-col bg-forest-900 text-white p-6 fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
-    <div class="flex items-center justify-between gap-3 mb-10">
-      <div class="flex items-center gap-3">
-        <img src="assets/logo/logo.svg" alt="Chuvera Technologies" class="w-9 h-9 rounded-lg object-cover" />
-        <span class="font-display font-bold">Chuvera Technologies</span>
+  <aside id="app-sidebar" class="flex flex-col text-white fixed inset-y-0 left-0 z-40 w-72 max-w-[82vw] -translate-x-full transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] lg:translate-x-0 lg:static lg:z-auto lg:w-auto lg:sticky lg:top-0 lg:h-screen">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/logo/logo.svg" alt="" class="w-8 h-8 rounded-lg object-cover" />
+        <div class="leading-tight">
+          <p class="font-display font-bold text-[15px]">Chuvera</p>
+          <p class="text-[10.5px] text-white/45 font-idmono tracking-widest uppercase">Admin Console</p>
+        </div>
       </div>
       <button id="sidebar-close-btn" type="button" class="lg:hidden text-white/50 hover:text-white text-xl leading-none" aria-label="Close menu">✕</button>
     </div>
-    <nav class="flex flex-col gap-1 text-sm" id="sidebar-nav">
+    <nav class="flex flex-col gap-0.5" id="sidebar-nav">
       <div class="nav-indicator" id="sidebar-indicator" aria-hidden="true"></div>
-      <button type="button" data-tab="overview" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Overview</button>
-      <button type="button" data-tab="classes" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Classes &amp; Subjects</button>
-      <button type="button" data-tab="students" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Students</button>
-      <button type="button" data-tab="staff" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Staff</button>
-      <button type="button" data-tab="scores" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Scores</button>
-      <button type="button" data-tab="analytics" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Analytics</button>
-      <button type="button" data-tab="library" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Library</button>
-      <a href="cbt.html" class="block px-3 py-2.5 rounded-lg font-medium text-white/60 hover:text-white hover:bg-white/10 transition">CBT</a>
-      <button type="button" data-tab="messages" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Messages</button>
-      <button type="button" data-tab="security" class="nav-btn text-left px-3 py-2.5 rounded-lg font-medium">Security</button>
+      <p class="nav-section">General</p>
+      <button type="button" data-tab="overview" class="nav-btn"><i data-icon="grid"></i><span>Overview</span></button>
+      <button type="button" data-tab="analytics" class="nav-btn"><i data-icon="chart"></i><span>Analytics</span></button>
+      <p class="nav-section">Academics</p>
+      <button type="button" data-tab="classes" class="nav-btn"><i data-icon="layers"></i><span>Classes &amp; Subjects</span></button>
+      <button type="button" data-tab="attendance" class="nav-btn"><i data-icon="check"></i><span>Attendance</span></button>
+      <button type="button" data-tab="timetable" class="nav-btn"><i data-icon="calendar"></i><span>Timetable</span></button>
+      <button type="button" data-tab="scores" class="nav-btn"><i data-icon="award"></i><span>Scores &amp; Results</span></button>
+      <a href="cbt.html" class="nav-link"><i data-icon="test"></i><span>CBT Exams</span></a>
+      <button type="button" data-tab="library" class="nav-btn"><i data-icon="library"></i><span>Library</span></button>
+      <p class="nav-section">People</p>
+      <button type="button" data-tab="students" class="nav-btn"><i data-icon="users"></i><span>Students</span></button>
+      <button type="button" data-tab="staff" class="nav-btn"><i data-icon="briefcase"></i><span>Staff</span></button>
+      <button type="button" data-tab="parents" class="nav-btn"><i data-icon="user"></i><span>Parents</span></button>
+      <p class="nav-section">Finance</p>
+      <button type="button" data-tab="fees" class="nav-btn"><i data-icon="wallet"></i><span>School Fees</span></button>
+      <button type="button" data-tab="ledger" class="nav-btn"><i data-icon="ledger"></i><span>General Ledger</span></button>
+      <button type="button" data-tab="payroll" class="nav-btn"><i data-icon="bank"></i><span>Payroll</span></button>
+      <p class="nav-section">Communication &amp; security</p>
+      <button type="button" data-tab="messages" class="nav-btn"><i data-icon="message"></i><span>Messages</span></button>
+      <button type="button" data-tab="alerts" class="nav-btn"><i data-icon="bell"></i><span>SMS &amp; WhatsApp</span></button>
+      <button type="button" data-tab="calendar" class="nav-btn"><i data-icon="calendar"></i><span>School Calendar</span></button>
+      <button type="button" data-tab="security" class="nav-btn"><i data-icon="shield"></i><span>Security</span></button>
     </nav>
-    <div class="mt-auto pt-6 border-t border-white/10">
-      <button id="logout-btn" class="text-sm text-white/60 hover:text-white">Sign out →</button>
+    <div class="mt-auto pt-5 border-t border-white/10">
+      <button id="logout-btn" class="flex items-center gap-2 text-sm text-white/60 hover:text-white px-2"><i data-icon="logout"></i> Sign out</button>
     </div>
   </aside>
 
-  <div class="flex flex-col min-h-screen">
+  <div class="flex flex-col min-h-screen min-w-0">
     <!-- Topbar (hamburger + title) -->
     <header class="flex items-center justify-between gap-3 px-5 sm:px-8 py-4 bg-white border-b border-ink/10 sticky top-0 z-20">
       <div class="flex items-center gap-3 min-w-0">
@@ -420,24 +437,70 @@ textarea:focus-visible {
         <p class="text-xs text-ink/50" id="page-subtitle">A quick look at the whole school</p>
         </div>
       </div>
-      <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      <div class="flex items-center gap-2">
+        <span class="top-chip hidden sm:inline-flex"><span class="dot"></span><span id="top-term">—</span></span>
+        <button id="logout-btn-mobile" class="lg:hidden text-sm text-forest-700 font-medium">Sign out</button>
+      </div>
     </header>
 
     <main class="flex-1 p-5 sm:p-8 max-w-6xl w-full mx-auto">
 
       <!-- OVERVIEW -->
-      <section id="tab-overview" class="tab-section grid sm:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl border border-ink/10 p-6 lift">
-          <p class="text-sm text-ink/50 mb-2">Students</p>
-          <p class="font-display text-3xl font-bold" id="stat-students">—</p>
+      <section id="tab-overview" class="tab-section space-y-6">
+        <div class="hero-student !py-5">
+          <div class="hero-pattern"></div>
+          <div class="relative z-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span class="hero-chip mb-3"><i data-icon="calendar"></i><span id="adm-hero-date">—</span></span>
+              <h2 class="font-display text-2xl font-bold"><span id="adm-greeting">Welcome back</span>, <span id="adm-name">Admin</span></h2>
+              <p class="text-white/70 text-sm mt-1">Here's how the school is doing — academics, people and money in one place.</p>
+            </div>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl border border-ink/10 p-6 lift">
-          <p class="text-sm text-ink/50 mb-2">Staff</p>
-          <p class="font-display text-3xl font-bold" id="stat-staff">—</p>
+
+        <div class="stat-grid six">
+          <div class="stat"><p class="stat-label"><i data-icon="users"></i> Students</p><p class="stat-value" id="stat-students">—</p><p class="stat-foot">Enrolled</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="briefcase"></i> Staff</p><p class="stat-value" id="stat-staff">—</p><p class="stat-foot">Teaching &amp; non-teaching</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="layers"></i> Classes</p><p class="stat-value" id="stat-classes">—</p><p class="stat-foot">With arms</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="receipt"></i> Fees collected</p><p class="stat-value" id="ov-collected">—</p><p class="stat-foot" id="ov-collected-foot">This term</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="wallet"></i> Outstanding fees</p><p class="stat-value" id="ov-outstanding">—</p><p class="stat-foot" id="ov-outstanding-foot">&nbsp;</p></div>
+          <div class="stat accent"><p class="stat-label"><i data-icon="bank"></i> Cash &amp; bank</p><p class="stat-value" id="ov-cash">—</p><p class="stat-foot">From the ledger</p></div>
         </div>
-        <div class="bg-white rounded-2xl border border-ink/10 p-6 lift">
-          <p class="text-sm text-ink/50 mb-2">Classes</p>
-          <p class="font-display text-3xl font-bold" id="stat-classes">—</p>
+
+        <div>
+          <p class="card-title mb-3">Quick actions</p>
+          <div class="quick-grid">
+            <button type="button" data-goto="students" class="quick"><span class="q-ico" style="background:#e8eefc;color:#2451c9"><i data-icon="users"></i></span><span class="q-title">Add student</span><span class="q-sub">Issue a login ID</span></button>
+            <button type="button" data-action="bill" class="quick"><span class="q-ico" style="background:#fdf2e0;color:#9a6a12"><i data-icon="receipt"></i></span><span class="q-title">Bill a class</span><span class="q-sub">Raise term invoices</span></button>
+            <button type="button" data-action="payment" class="quick"><span class="q-ico" style="background:#e6f4ec;color:#157a4a"><i data-icon="wallet"></i></span><span class="q-title">Record payment</span><span class="q-sub">Fees received</span></button>
+            <button type="button" data-action="expense" class="quick"><span class="q-ico" style="background:#fdecec;color:#b42318"><i data-icon="bank"></i></span><span class="q-title">Record expense</span><span class="q-sub">Salaries, diesel…</span></button>
+            <button type="button" data-goto="messages" class="quick"><span class="q-ico" style="background:#f1e9fb;color:#6d3fc0"><i data-icon="message"></i></span><span class="q-title">Send notice</span><span class="q-sub">School or class</span></button>
+            <a href="cbt.html" class="quick"><span class="q-ico" style="background:#e2f5f1;color:#157a6b"><i data-icon="test"></i></span><span class="q-title">New CBT test</span><span class="q-sub">Exams &amp; quizzes</span></a>
+            <button type="button" data-goto="attendance" class="quick"><span class="q-ico" style="background:#e6f4ec;color:#157a4a"><i data-icon="check"></i></span><span class="q-title">Attendance</span><span class="q-sub">Today's registers</span></button>
+            <button type="button" data-goto="alerts" class="quick"><span class="q-ico" style="background:#fdf2e0;color:#9a6a12"><i data-icon="bell"></i></span><span class="q-title">Text parents</span><span class="q-sub">SMS / WhatsApp</span></button>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-[1.5fr_1fr] gap-6">
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">Income vs expenses</p><p class="card-sub">Last 6 months, from the general ledger</p></div><button type="button" data-goto="ledger" class="btn btn-ghost btn-sm">Open ledger</button></div>
+            <div class="h-64"><canvas id="ov-finance-chart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">Fee collection by class</p><p class="card-sub" id="ov-byclass-sub">This term</p></div></div>
+            <div id="ov-byclass" class="space-y-3.5"><div class="skeleton h-10 rounded-xl"></div></div>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-[1.5fr_1fr] gap-6">
+          <div class="bg-white rounded-2xl border p-5 min-w-0">
+            <div class="card-head"><div><p class="card-title">Recent payments</p><p class="card-sub">Latest money received</p></div><button type="button" data-goto="fees" class="btn btn-ghost btn-sm">All fees</button></div>
+            <div id="ov-recent-payments"><div class="skeleton h-10 rounded-xl"></div></div>
+          </div>
+          <div class="bg-white rounded-2xl border p-5">
+            <div class="card-head"><div><p class="card-title">Upcoming</p><p class="card-sub">From the school calendar</p></div><button type="button" data-goto="calendar" class="btn btn-ghost btn-sm">Calendar</button></div>
+            <div id="ov-events"><div class="skeleton h-10 rounded-xl"></div></div>
+          </div>
         </div>
       </section>
 
@@ -823,7 +886,115 @@ textarea:focus-visible {
         </div>
       </section>
 
-      <p class="text-center text-xs text-ink/30 py-6">Software built by Chuvera</p>
+      <!-- SCHOOL FEES -->
+      <section id="tab-fees" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="flex flex-wrap gap-2 items-end">
+            <div class="field"><label for="fee-f-term">Term</label>
+              <select id="fee-f-term" class="sel !w-auto"><option value="">All terms</option><option>First Term</option><option>Second Term</option><option>Third Term</option></select></div>
+            <div class="field"><label for="fee-f-session">Session</label><input id="fee-f-session" class="inp !w-28" placeholder="2026/2027" /></div>
+            <div class="field"><label for="fee-f-class">Class</label><select id="fee-f-class" class="sel !w-auto"><option value="">All classes</option></select></div>
+            <div class="field"><label for="fee-f-status">Status</label>
+              <select id="fee-f-status" class="sel !w-auto"><option value="">Any status</option><option value="unpaid">Unpaid</option><option value="partial">Part-paid</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="fee-schedules-btn" class="btn btn-ghost"><i data-icon="file"></i> Fee schedules</button>
+            <button type="button" id="fee-bill-btn" class="btn btn-primary"><i data-icon="plus"></i> Bill students</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><p class="stat-label"><i data-icon="receipt"></i> Billed</p><p class="stat-value" id="fee-s-billed">—</p><p class="stat-foot" id="fee-s-count">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="check"></i> Collected</p><p class="stat-value" id="fee-s-paid">—</p><p class="stat-foot" id="fee-s-rate">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="wallet"></i> Outstanding</p><p class="stat-value" id="fee-s-balance">—</p><p class="stat-foot" id="fee-s-debtors">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="calendar"></i> Overdue</p><p class="stat-value" id="fee-s-overdue">—</p><p class="stat-foot">Past due date, not fully paid</p></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="seg" id="fee-view-seg">
+              <button type="button" data-view="invoices" class="on">Invoices</button>
+              <button type="button" data-view="payments">Payments</button>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <input id="fee-search" class="inp !w-56" placeholder="Search name, ID or number…" />
+              <button type="button" id="fee-export-debtors" class="btn btn-ghost"><i data-icon="download"></i> Debtors CSV</button>
+              <button type="button" id="fee-export" class="btn btn-ghost"><i data-icon="download"></i> Export CSV</button>
+            </div>
+          </div>
+          <div id="fee-invoices-wrap" class="tbl-wrap">
+            <table class="tbl">
+              <thead><tr><th>Invoice</th><th>Student</th><th>Class</th><th>Term</th><th class="num">Amount</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th><th class="num">Actions</th></tr></thead>
+              <tbody id="fee-invoices-body"></tbody>
+            </table>
+          </div>
+          <div id="fee-payments-wrap" class="tbl-wrap hidden">
+            <table class="tbl">
+              <thead><tr><th>Receipt</th><th>Date</th><th>Student</th><th>Invoice</th><th>Method</th><th class="num">Amount</th><th>Status</th><th class="num">Actions</th></tr></thead>
+              <tbody id="fee-payments-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- GENERAL LEDGER -->
+      <section id="tab-ledger" class="tab-section hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="seg" id="gl-view-seg">
+            <button type="button" data-view="journal" class="on">Journal</button>
+            <button type="button" data-view="accounts">Chart of accounts</button>
+            <button type="button" data-view="gl">Account ledger</button>
+            <button type="button" data-view="tb">Trial balance</button>
+            <button type="button" data-view="pl">Income statement</button>
+            <button type="button" data-view="bs">Balance sheet</button>
+            <button type="button" data-view="budget">Budget vs actual</button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gl-income-btn" class="btn btn-ghost"><i data-icon="trend"></i> Record income</button>
+            <button type="button" id="gl-expense-btn" class="btn btn-ghost"><i data-icon="bank"></i> Record expense</button>
+            <button type="button" id="gl-journal-btn" class="btn btn-primary"><i data-icon="pen"></i> Journal entry</button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat"><p class="stat-label"><i data-icon="trend"></i> Income</p><p class="stat-value" id="gl-s-income">—</p><p class="stat-foot" id="gl-s-period">&nbsp;</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="bank"></i> Expenses</p><p class="stat-value" id="gl-s-expense">—</p><p class="stat-foot">Same period</p></div>
+          <div class="stat"><p class="stat-label"><i data-icon="scale"></i> Surplus / (deficit)</p><p class="stat-value" id="gl-s-net">—</p><p class="stat-foot">Income − expenses</p></div>
+          <div class="stat accent"><p class="stat-label"><i data-icon="wallet"></i> Cash &amp; bank</p><p class="stat-value" id="gl-s-cash">—</p><p class="stat-foot" id="gl-s-asat">&nbsp;</p></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-5">
+          <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+            <div class="flex flex-wrap gap-2 items-end">
+              <div class="field" id="gl-from-wrap"><label for="gl-from">From</label><input type="date" id="gl-from" class="inp !w-auto" /></div>
+              <div class="field"><label for="gl-to" id="gl-to-label">To</label><input type="date" id="gl-to" class="inp !w-auto" /></div>
+              <div class="field hidden" id="gl-account-wrap"><label for="gl-account">Account</label><select id="gl-account" class="sel !w-72"></select></div>
+              <div class="field" id="gl-source-wrap"><label for="gl-source">Type</label>
+                <select id="gl-source" class="sel !w-auto"><option value="">All entries</option><option value="manual">Manual</option><option value="expense">Expense</option><option value="income">Income</option><option value="opening">Opening balance</option><option value="fee_invoice">Fee invoice</option><option value="fee_payment">Fee payment</option><option value="reversal">Reversal</option></select></div>
+              <div class="field" id="gl-search-wrap"><label for="gl-search">Search</label><input id="gl-search" class="inp !w-48" placeholder="Memo, ref, JE no…" /></div>
+              <div class="seg !self-end" id="gl-preset">
+                <button type="button" data-preset="term">This term</button>
+                <button type="button" data-preset="session">Session</button>
+                <button type="button" data-preset="all">All time</button>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="gl-pdf" class="btn btn-ghost"><i data-icon="download"></i> PDF</button>
+              <button type="button" id="gl-csv" class="btn btn-ghost"><i data-icon="download"></i> CSV</button>
+            </div>
+          </div>
+          <div id="gl-view"></div>
+        </div>
+      </section>
+
+      <section id="tab-attendance" class="tab-section hidden"></section>
+      <section id="tab-timetable" class="tab-section hidden"></section>
+      <section id="tab-calendar" class="tab-section hidden"></section>
+      <section id="tab-parents" class="tab-section hidden"></section>
+      <section id="tab-payroll" class="tab-section hidden"></section>
+      <section id="tab-alerts" class="tab-section hidden"></section>
+
+      <p class="text-center text-xs text-ink/30 py-6">Chuvera Technologies · Admin Console</p>
 
     </main>
   </div>
@@ -900,6 +1071,176 @@ textarea:focus-visible {
   </div>
 </div>
 
+
+<!-- ============ FINANCE DIALOGS ============ -->
+<div class="dlg-backdrop" id="dlg-bill">
+  <div class="dlg wide">
+    <div class="dlg-head"><div><p class="card-title">Bill students</p><p class="card-sub">Creates one invoice per student and posts it to the ledger (Dr Fees Receivable, Cr income).</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-5">
+      <div class="grid sm:grid-cols-4 gap-3">
+        <div class="field"><label>Term</label><select id="bill-term" class="sel"><option>First Term</option><option>Second Term</option><option>Third Term</option></select></div>
+        <div class="field"><label>Session</label><input id="bill-session" class="inp" placeholder="2026/2027" /></div>
+        <div class="field"><label>Invoice date</label><input type="date" id="bill-date" class="inp" /></div>
+        <div class="field"><label>Due date</label><input type="date" id="bill-due" class="inp" /></div>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+          <p class="lbl">Who to bill</p>
+          <div class="seg" id="bill-target-seg"><button type="button" data-target="class" class="on">A whole class</button><button type="button" data-target="pick">Pick students</button></div>
+        </div>
+        <div id="bill-target-class" class="grid sm:grid-cols-2 gap-3">
+          <div class="field"><label>Class</label><select id="bill-class" class="sel"></select></div>
+          <div class="field"><label>Arm</label><select id="bill-arm" class="sel"><option value="">All arms</option></select></div>
+        </div>
+        <div id="bill-target-pick" class="hidden">
+          <input id="bill-pick-search" class="inp mb-2" placeholder="Search students…" />
+          <div id="bill-pick-list" class="max-h-56 overflow-y-auto border border-ink/10 rounded-xl divide-y divide-ink/5 text-sm"></div>
+        </div>
+        <p class="text-xs text-ink/50 mt-2" id="bill-count">—</p>
+      </div>
+      <div>
+        <div class="flex items-center justify-between gap-3 mb-2 flex-wrap">
+          <p class="lbl">Fee items</p>
+          <div class="flex gap-2"><select id="bill-schedule" class="sel !w-56"><option value="">Load from a fee schedule…</option></select><button type="button" id="bill-add-item" class="btn btn-ghost btn-sm"><i data-icon="plus"></i> Item</button></div>
+        </div>
+        <div id="bill-items" class="space-y-2"></div>
+        <div class="flex justify-between items-center mt-3 text-sm"><label class="flex items-center gap-2 text-ink/70"><input type="checkbox" id="bill-skip" checked /> Skip students already billed for this term &amp; session</label><span>Per student: <b id="bill-total" class="tabular">₦0.00</b></span></div>
+      </div>
+      <div class="field"><label>Note on invoice (optional)</label><input id="bill-note" class="inp" placeholder="e.g. Pay before resumption to avoid a late fee" /></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="bill-submit" class="btn btn-primary">Create invoices</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-pay">
+  <div class="dlg">
+    <div class="dlg-head"><div><p class="card-title">Record payment</p><p class="card-sub" id="pay-sub">Dr Cash/Bank, Cr Fees Receivable</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-4">
+      <div class="field" id="pay-invoice-pick-wrap"><label>Invoice</label><input id="pay-invoice-search" class="inp" placeholder="Type a student name, ID or invoice number…" list="pay-invoice-list" /><datalist id="pay-invoice-list"></datalist></div>
+      <div id="pay-invoice-summary" class="rounded-xl bg-mint-50 border border-ink/10 p-3 text-sm hidden"></div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Amount (₦)</label><input id="pay-amount" type="number" min="0" step="0.01" class="inp" /></div>
+        <div class="field"><label>Date received</label><input id="pay-date" type="date" class="inp" /></div>
+        <div class="field"><label>Method</label><select id="pay-method" class="sel"><option value="bank_transfer">Bank transfer</option><option value="cash">Cash</option><option value="pos">POS</option><option value="online">Online (Paystack/Flutterwave)</option><option value="cheque">Cheque</option></select></div>
+        <div class="field"><label>Deposited into</label><select id="pay-account" class="sel"></select></div>
+      </div>
+      <div class="field"><label>Reference (optional)</label><input id="pay-ref" class="inp" placeholder="Bank ref, teller no., POS slip…" /></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="pay-submit" class="btn btn-primary">Record payment</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-schedules">
+  <div class="dlg wide">
+    <div class="dlg-head"><div><p class="card-title">Fee schedules</p><p class="card-sub">Reusable fee templates — load one when billing instead of retyping items each term.</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body grid md:grid-cols-[1fr_1.3fr] gap-5">
+      <div><p class="lbl mb-2">Saved schedules</p><div id="sched-list" class="space-y-2"></div></div>
+      <div class="space-y-3">
+        <input type="hidden" id="sched-id" />
+        <div class="field"><label>Name</label><input id="sched-name" class="inp" placeholder="JSS 1 — First Term" /></div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="field"><label>Class</label><select id="sched-class" class="sel"><option value="">Any class</option></select></div>
+          <div class="field"><label>Term</label><select id="sched-term" class="sel"><option value="">Any</option><option>First Term</option><option>Second Term</option><option>Third Term</option></select></div>
+          <div class="field"><label>Session</label><input id="sched-session" class="inp" placeholder="2026/2027" /></div>
+        </div>
+        <div class="flex items-center justify-between"><p class="lbl">Items</p><button type="button" id="sched-add-item" class="btn btn-ghost btn-sm"><i data-icon="plus"></i> Item</button></div>
+        <div id="sched-items" class="space-y-2"></div>
+        <div class="flex justify-between items-center pt-2"><button type="button" id="sched-new" class="btn btn-ghost btn-sm">New schedule</button><span class="text-sm">Total <b id="sched-total" class="tabular">₦0.00</b></span></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Close</button><button type="button" id="sched-save" class="btn btn-primary">Save schedule</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-je">
+  <div class="dlg wide">
+    <div class="dlg-head"><div><p class="card-title">New journal entry</p><p class="card-sub">Debits must equal credits. Posted entries can't be edited — reverse them instead.</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-4">
+      <div class="grid sm:grid-cols-[150px_1fr_160px_150px] gap-3">
+        <div class="field"><label>Date</label><input type="date" id="je-date" class="inp" /></div>
+        <div class="field"><label>Memo</label><input id="je-memo" class="inp" placeholder="What is this entry for?" /></div>
+        <div class="field"><label>Reference</label><input id="je-ref" class="inp" placeholder="Voucher / invoice no." /></div>
+        <div class="field"><label>Type</label><select id="je-source" class="sel"><option value="manual">Manual</option><option value="opening">Opening balance</option></select></div>
+      </div>
+      <div class="je-line-grid text-[11.5px] font-semibold text-ink/50 uppercase tracking-wide px-0.5"><span>Account</span><span class="je-desc">Line description</span><span class="text-right">Debit</span><span class="text-right">Credit</span><span></span></div>
+      <div id="je-lines" class="space-y-2"></div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="je-add-line" class="btn btn-ghost btn-sm"><i data-icon="plus"></i> Add line</button>
+        <div class="flex items-center gap-4 text-sm"><span>Debits <b id="je-dr" class="tabular">0.00</b></span><span>Credits <b id="je-cr" class="tabular">0.00</b></span><span id="je-diff" class="pill pill-gray">Balanced</span></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="je-submit" class="btn btn-primary" disabled>Post entry</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-quick">
+  <div class="dlg">
+    <div class="dlg-head"><div><p class="card-title" id="quick-title">Record expense</p><p class="card-sub" id="quick-sub">Posts a balanced two-line entry for you.</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-4">
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Date</label><input type="date" id="quick-date" class="inp" /></div>
+        <div class="field"><label>Amount (₦)</label><input type="number" min="0" step="0.01" id="quick-amount" class="inp" /></div>
+        <div class="field"><label id="quick-acc-label">Expense account</label><select id="quick-account" class="sel"></select></div>
+        <div class="field"><label id="quick-cash-label">Paid from</label><select id="quick-cash" class="sel"></select></div>
+      </div>
+      <div class="field"><label id="quick-memo-label">Paid to / description</label><input id="quick-memo" class="inp" placeholder="e.g. Diesel — Total filling station" /></div>
+      <div class="field"><label>Reference (optional)</label><input id="quick-ref" class="inp" placeholder="Voucher, receipt or transfer ref" /></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="quick-submit" class="btn btn-primary">Post</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-account">
+  <div class="dlg">
+    <div class="dlg-head"><div><p class="card-title" id="acc-title">New account</p><p class="card-sub">Codes: 1xxx assets · 2xxx liabilities · 3xxx equity · 4xxx income · 5xxx expenses</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-4">
+      <input type="hidden" id="acc-id" />
+      <div class="grid sm:grid-cols-[120px_1fr] gap-3">
+        <div class="field"><label>Code</label><input id="acc-code" class="inp" placeholder="5150" /></div>
+        <div class="field"><label>Name</label><input id="acc-name" class="inp" placeholder="Cleaning supplies" /></div>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Type</label><select id="acc-type" class="sel"><option value="asset">Asset</option><option value="liability">Liability</option><option value="equity">Equity</option><option value="income">Income</option><option value="expense">Expense</option></select></div>
+        <div class="field"><label>Category</label><input id="acc-category" class="inp" placeholder="Operations" list="acc-category-list" /><datalist id="acc-category-list"></datalist></div>
+      </div>
+      <div class="field"><label>Description (optional)</label><input id="acc-desc" class="inp" /></div>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="acc-active" checked /> Active (can be used in new entries)</label>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="acc-submit" class="btn btn-primary">Save account</button></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-event">
+  <div class="dlg">
+    <div class="dlg-head"><div><p class="card-title" id="ev-title-h">Add event</p><p class="card-sub">Shows on every dashboard for the chosen audience.</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-4">
+      <div class="field"><label>Title</label><input id="ev-title" class="inp" placeholder="e.g. Mid-term break" /></div>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <div class="field"><label>Starts</label><input type="date" id="ev-start" class="inp" /></div>
+        <div class="field"><label>Ends (optional)</label><input type="date" id="ev-end" class="inp" /></div>
+        <div class="field"><label>Type</label><select id="ev-category" class="sel"><option value="academic">Academic</option><option value="exam">Exam</option><option value="holiday">Holiday / break</option><option value="meeting">Meeting (PTA, staff)</option><option value="sports">Sports</option><option value="cultural">Cultural</option><option value="other">Other</option></select></div>
+        <div class="field"><label>Who should see it</label><select id="ev-audience" class="sel"><option value="all">Everyone</option><option value="students">Students</option><option value="staff">Staff</option><option value="parents">Parents</option></select></div>
+      </div>
+      <div class="field"><label>Details (optional)</label><input id="ev-desc" class="inp" placeholder="Venue, time, what to bring…" /></div>
+      <label class="flex items-center gap-2 text-sm" id="ev-notify-wrap"><input type="checkbox" id="ev-notify" /> Also post it as a school-wide message</label>
+    </div>
+    <div class="dlg-foot !justify-between"><button type="button" id="ev-delete" class="btn btn-danger">Delete</button><div class="flex gap-2"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="ev-save" class="btn btn-primary">Save event</button></div></div>
+  </div>
+</div>
+
+<div class="dlg-backdrop" id="dlg-budget">
+  <div class="dlg">
+    <div class="dlg-head"><div><p class="card-title">Budget</p><p class="card-sub">Planned income and spending for a period, compared with the ledger.</p></div><button type="button" class="text-ink/40 hover:text-ink text-xl" data-dlg-close>✕</button></div>
+    <div class="dlg-body space-y-3">
+      <input type="hidden" id="bud-id" />
+      <div class="field"><label>Name</label><input id="bud-name" class="inp" /></div>
+      <div class="grid grid-cols-2 gap-3"><div class="field"><label>From</label><input type="date" id="bud-from" class="inp" /></div><div class="field"><label>To</label><input type="date" id="bud-to" class="inp" /></div></div>
+      <div class="flex justify-between items-center"><p class="lbl">Amounts (₦)</p><button type="button" id="bud-copy" class="btn btn-ghost btn-sm">Fill from previous period's actuals</button></div>
+      <div id="bud-lines" class="max-h-[45vh] overflow-y-auto pr-1"></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn btn-ghost" data-dlg-close>Cancel</button><button type="button" id="bud-save" class="btn btn-primary">Save budget</button></div>
+  </div>
+</div>
 <script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.2/dist/pocketbase.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
@@ -908,6 +1249,15 @@ textarea:focus-visible {
 <script src="js/utils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script src="js/pdf-utils.js"></script>
+<script src="js/portal.js"></script>
+<script src="js/finance-pdf.js"></script>
 <script src="js/admin.js"></script>
+<script src="js/fees-admin.js"></script>
+<script src="js/ledger.js"></script>
+<script src="js/school-ops.js"></script>
+<script src="js/attendance.js"></script>
+<script src="js/timetable-admin.js"></script>
+<script src="js/admin-ops.js"></script>
+<script src="js/payroll.js"></script>
 </body>
 </html>

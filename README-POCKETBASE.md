@@ -1,5 +1,12 @@
 # Chuvera / Elias School — now on PocketBase
 
+> **Paths have moved.** The backend now lives in `backend/` in this repo
+> (`backend/pb_hooks`, `backend/pb_migrations`, `backend/Dockerfile`).
+> The old one-off `scripts/setup-pocketbase.js` is kept at
+> `backend/tools/setup-script/` for reference only — migrations in
+> `backend/pb_migrations` now create every collection automatically on
+> deploy. See `README.md` for the current deployment steps.
+
 Same pages, same look, same login-with-ID-card flow. The backend
 underneath is now a single self-hosted [PocketBase](https://pocketbase.io)
 binary instead of Appwrite.
